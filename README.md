@@ -21,7 +21,7 @@ São cerca de 18 fotos, em carrossel dentro de cada etapa, e 1 vídeo, todos com
 
 ## Como visualizar
 
-Pelo link acima, ou localmente: baixe o repositório, rode `python3 -m http.server` na pasta e abra `index.html` no navegador para escolher a máquina. Alguns navegadores bloqueiam os scripts quando o arquivo é aberto direto (`file://`).
+Pelo link acima, ou localmente: baixe o repositório e abra `index.html` no navegador para escolher a máquina.
 
 ## Estrutura
 
@@ -30,10 +30,8 @@ Pelo link acima, ou localmente: baixe o repositório, rode `python3 -m http.serv
 | `index.html` | Página inicial: o operador escolhe a máquina (QR code aponta para cá) |
 | `ibotic.html` | Processo da IBotic (pintura interna), com o conteúdo e o layout |
 | `maclinea/` | Processo da Lixadeira Maclinea, fotos e o aviso em PDF |
-| `media/` | Fotos e vídeo do teste |
-| `assets/` | Arquivos de apoio da página (imagens e vídeo) |
-| `support.js` e `vendor/` | Código que faz a página funcionar (React); não faz parte do conteúdo |
+| `assets/` | Fotos e vídeo do teste da IBotic |
 
 ## Tecnologias
 
-HTML · CSS · JavaScript (React) · GitHub Pages. O layout foi montado numa ferramenta de design visual e exportado como página.
+HTML e CSS puros (sem frameworks) · GitHub Pages. As páginas são estáticas para abrir rápido no celular.
