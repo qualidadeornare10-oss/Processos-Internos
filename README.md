@@ -2,7 +2,7 @@
 
 Página que documenta, passo a passo e com fotos e vídeo, um teste de **pintura interna** de uma peça na máquina de pintura da fábrica (a IBotic). O objetivo é validar o preparo e a pintura da peça dentro de casa, mantendo a superfície uniforme e uma folga de 5 mm entre as partes. Foi criado a partir de uma necessidade real do meu trabalho na área de qualidade industrial.
 
-🔗 **[Ver a página ao vivo](https://dudumimimax-code.github.io/Pintura-Interna-IBotic/)**
+🔗 **[Ver a página ao vivo](https://qualidadeornare10-oss.github.io/Processos-Internos/)**
 
 ## O que a página mostra
 
