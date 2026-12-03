@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lixadeira de Bordo · Processo</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --navy: #111827; --yellow: #F5C518; --red: #D92D2D; --red-bg: #FDF1F1; --green: #1E8E3E; --green-bg: #EFF8F1;
+          --blue: #1D4ED8; --blue-bg: #F3F7FF; --ink: #1F2937; --muted: #4B5563; --line: #E5E7EB; --card: #F7F8FA; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; background: #F3F4F6; color: var(--ink); line-height: 1.45; }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  header { background: var(--navy); color: #fff; padding: 14px 18px 20px; border-bottom: 6px solid var(--yellow); }
+  .back { display: inline-flex; align-items: center; gap: 6px; color: #E2E8F0; text-decoration: none; font-size: 14px; font-weight: 700;
+          border: 1.5px solid #475569; border-radius: 99px; padding: 6px 12px; margin-bottom: 14px; }
+  .back:hover { border-color: var(--yellow); color: var(--yellow); }
+  .eyebrow { color: var(--yellow); font-size: 11px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; }
+  h1 { font-size: clamp(28px, 7vw, 40px); font-weight: 900; line-height: 1.05; margin-top: 4px; }
+  header p { color: #CBD5E1; font-size: 15px; margin-top: 8px; }
+  .model { display: inline-block; margin-top: 10px; border: 1.5px solid #475569; border-radius: 6px; padding: 3px 9px; font-size: 12px; font-weight: 700; color: #E2E8F0; }
+
+  main { padding: 18px 14px 10px; display: flex; flex-direction: column; gap: 28px; }
+  h2 { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 900; text-transform: uppercase; letter-spacing: .4px; margin-bottom: 12px; }
+  h2::before { content: ""; width: 6px; height: 20px; background: var(--yellow); border-radius: 1px; flex: none; }
+  h2 .num { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--navy); color: var(--yellow); display: grid; place-items: center; font-size: 13px; }
+  h2 small { font-size: 13px; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--muted); }
+
+  .steps { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+  .steps li { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; gap: 10px; align-items: flex-start; }
+  .steps .n { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--navy); color: var(--yellow); font-weight: 900; display: grid; place-items: center; }
+  .steps b { display: block; font-size: 15px; line-height: 1.2; }
+  .steps span { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .steps li.hot { background: var(--red-bg); border: 2px solid var(--red); }
+  .steps li.hot .n { background: var(--red); color: #fff; }
+  .steps li.hot b { color: var(--red); }
+
+  .ph { position: relative; border-radius: 12px; overflow: hidden; border: 2.5px solid var(--navy); background: #000; }
+  .crop { position: relative; overflow: hidden; width: 100%; }
+  .crop > img { position: absolute; display: block; }
+  .ph .cap { background: var(--navy); color: #fff; font-size: 13px; font-weight: 800; text-align: center; padding: 7px 6px; }
+  .ph .pn { position: absolute; top: 8px; left: 8px; width: 28px; height: 28px; border-radius: 50%; background: var(--yellow); color: var(--navy);
+            font-weight: 900; font-size: 14px; display: grid; place-items: center; border: 2px solid #fff; z-index: 2; }
+  .mark { position: absolute; border: 3px solid var(--red); border-radius: 6px; box-shadow: 0 0 0 2px rgba(255,255,255,.85); }
+  .mark.round { border-radius: 50%; }
+  .mark i { position: absolute; top: -12px; left: -12px; min-width: 24px; height: 24px; padding: 0 4px; border-radius: 99px; background: var(--red); color: #fff;
+            font-style: normal; font-weight: 900; font-size: 12px; display: grid; place-items: center; border: 2px solid #fff; }
+  .mark em { position: absolute; left: 50%; transform: translateX(-50%); bottom: -26px; background: #fff; color: var(--navy); font-style: normal;
+             font-weight: 900; font-size: 12px; padding: 1px 7px; border-radius: 6px; border: 2px solid var(--red); white-space: nowrap; }
+  .mark em.top { bottom: auto; top: -26px; }
+
+  .g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media (max-width: 640px) { .g3 { grid-template-columns: 1fr 1fr; } .g3 > .wide { grid-column: 1 / -1; } }
+  @media (max-width: 640px) { .narrow { max-width: 280px; width: 100%; justify-self: center; } }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+
+  .notes { display: grid; gap: 8px; margin-top: 12px; }
+  .notes.cols { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .note { display: flex; gap: 10px; align-items: flex-start; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; font-size: 14px; }
+  .note i { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--navy); color: var(--yellow); font-style: normal; font-weight: 900; font-size: 12px; display: grid; place-items: center; }
+  .note i.r { background: var(--red); color: #fff; }
+  .on { display: inline-block; background: var(--green); color: #fff; font-weight: 900; font-size: 11px; padding: 1px 6px; border-radius: 4px; }
+
+  .tbl { overflow-x: auto; border: 2px solid var(--blue); border-radius: 12px; background: #fff; }
+  table.rec { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 14px; }
+  .rec th { background: var(--blue); color: #fff; font-weight: 900; padding: 9px 6px; text-align: center; }
+  .rec th:first-child { text-align: left; padding-left: 12px; }
+  .rec th small { display: block; font-size: 10px; font-weight: 700; opacity: .85; }
+  .rec td { padding: 9px 6px; text-align: center; border-top: 1px solid #DBE4F8; }
+  .rec tr:nth-child(even) td { background: var(--blue-bg); }
+  .rec td:first-child { text-align: left; padding-left: 12px; font-weight: 700; color: var(--muted); font-size: 13px; }
+  .rec .v { font-family: Consolas, monospace; font-weight: 700; font-size: 18px; color: var(--navy); }
+  .rec .v.neg { color: var(--red); }
+  .tg { display: block; font-size: 9.5px; font-weight: 900; letter-spacing: .5px; }
+  .tg.a { color: var(--red); } .tg.n { color: var(--green); }
+  .dash { color: #9CA3AF; }
+
+  .sign { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; align-items: center; background: #fff;
+          border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-top: 14px; }
+  .sign h3 { font-size: 16px; font-weight: 900; margin-bottom: 8px; }
+  .sign ul { list-style: none; display: grid; gap: 8px; font-size: 14px; }
+  .sign li { display: flex; gap: 8px; align-items: flex-start; }
+  .chip { flex: none; font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 4px; color: #fff; }
+  .chip.a { background: var(--red); } .chip.n { background: var(--green); }
+
+  .alert-box { background: var(--red); color: #fff; border-radius: 12px; padding: 14px 16px; }
+  .alert-box b { display: block; font-size: 17px; font-weight: 900; }
+  .alert-box span { font-size: 14px; color: #FDE2E2; }
+  .rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-top: 12px; }
+  .rules div { background: #fff; border-radius: 8px; padding: 10px 12px; font-size: 14px; border: 1px solid var(--line); border-left: 5px solid var(--blue); }
+  .rules .warn { border-left-color: var(--red); background: var(--red-bg); }
+  .rules .warn b { color: var(--red); }
+
+  .grit { display: flex; align-items: center; gap: 14px; background: #FFF6D1; border: 2px solid #E9C640; border-radius: 12px; padding: 12px 16px; }
+  .grit small { display: block; font-size: 11px; font-weight: 900; letter-spacing: .6px; color: var(--muted); }
+  .grit strong { font-size: 44px; font-weight: 900; color: var(--navy); line-height: 1; }
+
+  .flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .fl { background: var(--green-bg); border: 1.5px solid var(--green); border-radius: 10px; padding: 10px; text-align: center; }
+  .fl i { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--green); color: #fff; font-style: normal; font-weight: 900; font-size: 13px; margin-bottom: 4px; }
+  .fl b { display: block; font-size: 15px; color: var(--navy); }
+  .fl span { display: block; font-size: 13px; color: var(--muted); }
+
+  .final { background: var(--green-bg); border: 2px solid var(--green); border-radius: 12px; padding: 14px 16px; }
+  .final h3 { font-size: 16px; font-weight: 900; color: var(--green); margin-bottom: 10px; }
+  .final ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 16px; font-size: 14px; }
+  .final li { display: flex; gap: 8px; align-items: flex-start; }
+  .ck { flex: none; width: 20px; height: 20px; border-radius: 4px; background: var(--green); color: #fff; font-size: 12px; font-weight: 900; display: grid; place-items: center; }
+  .navy { background: var(--navy); color: #fff; border-radius: 12px; padding: 14px 16px; }
+  .navy b { display: block; font-size: 16px; font-weight: 900; }
+  .navy b em { color: var(--yellow); font-style: normal; }
+  .navy span { font-size: 14px; color: #CBD5E1; }
+
+  .alert { background: var(--red); color: #fff; padding: 18px; border-radius: 12px; font-size: clamp(18px, 4.5vw, 22px); font-weight: 900; line-height: 1.2; }
+  .pdf { display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--navy); color: var(--yellow); text-decoration: none;
+         font-weight: 800; font-size: 15px; padding: 14px; border-radius: 12px; }
+  footer { text-align: center; font-size: 12px; color: var(--muted); padding: 10px 16px 28px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="back" href="../">‹ Todas as máquinas</a>
+    <div class="eyebrow">Ornare · Lixação de bordo</div>
+    <h1>Lixadeira de Bordo</h1>
+    <p>Máquina ligada na ordem + receita 25 mm nos 2 painéis + lixas reguladas = bordo bem acabado.</p>
+    <span class="model">Cefla · Receita padrão 25 mm</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <section>
+    <h2>Faça nessa ordem</h2>
+    <ol class="steps">
+      <li><div class="n">1</div><div><b>Ligar os interruptores</b><span>Painéis, chave geral e os 3 botões</span></div></li>
+      <li><div class="n">2</div><div><b>Regular o Painel 1</b><span>Início da máquina · receita 25 mm</span></div></li>
+      <li class="hot"><div class="n">3</div><div><b>Regular os grupos de lixa</b><span>Na máquina, com peça de teste</span></div></li>
+      <li><div class="n">4</div><div><b>Regular o Painel 2</b><span>Final da máquina · receita 25 mm</span></div></li>
+      <li><div class="n">5</div><div><b>Rodar a pilha completa</b><span>Passar os 2 lados da peça</span></div></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2><span class="num">1</span>Ligar os interruptores <small>· tudo em ON (para cima)</small></h2>
+    <div class="g3">
+      <div class="ph"><div class="pn">1</div>
+        <div class="crop" data-c=".154,.32,.6,.5" data-r=".75"><img fetchpriority="high" decoding="async" src="img/ligar1.jpg" alt="Painel de ligar 1">
+          <div class="mark" style="left:38%;top:43%;width:24%;height:22%"><i>ON</i></div></div>
+        <div class="cap">Painel de ligar 1</div></div>
+      <div class="ph"><div class="pn">2</div>
+        <div class="crop" data-c=".242,.17,.6,.5" data-r=".75"><img decoding="async" src="img/ligar2.jpg" alt="Painel de ligar 2">
+          <div class="mark" style="left:36%;top:37%;width:28%;height:30%"><i>ON</i></div></div>
+        <div class="cap">Painel de ligar 2 (final da máquina)</div></div>
+      <div class="ph wide"><div class="pn">3</div>
+        <div class="crop" data-c=".067,.12,.767,.64" data-r=".75"><img loading="lazy" decoding="async" src="img/rede.jpg" alt="Painel de rede e comunicação">
+          <div class="mark" style="left:42%;top:31%;width:33%;height:33%"><i>ON</i></div></div>
+        <div class="cap">Painel de rede / comunicação</div></div>
+    </div>
+    <div class="two" style="margin-top:10px">
+      <div class="ph narrow"><div class="pn">4</div>
+        <div class="crop" data-c="0,0,.74,1" data-r=".75"><img loading="lazy" decoding="async" src="img/quadro.jpg" alt="Quadro de força">
+          <div class="mark" style="left:22.3%;top:33%;width:17.6%;height:9.5%"><i>A</i><em>CHAVE GERAL</em></div>
+          <div class="mark" style="left:18.2%;top:3.8%;width:80.5%;height:14.5%"><i>B</i></div></div>
+        <div class="cap">Quadro de força</div></div>
+      <div>
+        <div class="ph"><div class="pn">5</div>
+          <div class="crop" data-c="0,.25,1,.667" data-r="1.3333"><img loading="lazy" decoding="async" src="img/botoes.jpg" alt="Os 3 botões acesos">
+            <div class="mark round" style="left:16.6%;top:28%;width:8.6%;height:23%"><i>1</i></div>
+            <div class="mark round" style="left:56.3%;top:24.5%;width:8.6%;height:23%"><i>2</i></div>
+            <div class="mark round" style="left:69.4%;top:24.5%;width:8.6%;height:23%"><i>3</i></div></div>
+          <div class="cap">Acima do quadro de força · os 3 botões ACESOS</div></div>
+        <div class="notes">
+          <div class="note"><i>1</i><div><b>Painel de ligar 1</b> e <b>Painel de ligar 2</b> (fica no final da máquina): manopla em <span class="on">ON</span>.</div></div>
+          <div class="note"><i>3</i><div><b>Painel de rede / comunicação</b> (o operador chama de “Internet”): manopla em <span class="on">ON</span>.</div></div>
+          <div class="note"><i>4</i><div><b>Quadro de força:</b> chave geral <b>(A)</b> para cima em <span class="on">ON</span>. Os botões ficam no alto do quadro <b>(B)</b>.</div></div>
+          <div class="note"><i class="r">5</i><div><b>Os 3 botões têm que estar acesos</b> (1 branco + 2 verdes). Algum apagado? Não comece: avise o líder.</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">2</span>Regular o Painel 1 <small>· início da máquina</small></h2>
+    <div class="two">
+      <div class="ph">
+        <div class="crop" data-c=".083,.2375,.9167,.5156" data-r=".75"><img loading="lazy" decoding="async" src="img/esteira.jpg" alt="Tela do transportador com o botão da esteira">
+          <div class="mark" style="left:68.5%;top:82%;width:13%;height:9%"><i>d</i><em class="top">LIGAR ESTEIRA</em></div></div>
+        <div class="cap">Último passo · ligar a esteira</div></div>
+      <div class="notes" style="margin-top:0">
+        <div class="note"><i>a</i><div>Confira no alto da tela: <b>Receita ativa · 25 mm</b> (no Painel 1 é a <b>nº 5</b>).</div></div>
+        <div class="note"><i>b</i><div>Menu <b>FERRAM.</b> → <b>LIXADEIRAS</b>: confira Lixa 1, 2 e 3. As <b>setas verdes</b> trocam o grupo.</div></div>
+        <div class="note"><i>c</i><div><b>FERRAM.</b> → <b>Grupos rebolo</b>: confira o rebolo (escova).</div></div>
+        <div class="note"><i class="r">d</i><div><b>Por último:</b> menu <b>TRANSPORTAD.</b> → toque no <b>botão verde da esteira</b>.</div></div>
+      </div>
+    </div>
+
+    <h2 style="margin-top:20px">Receita 25 mm · Painel 1 <small>· serve para a maioria das peças</small></h2>
+    <div class="tbl"><table class="rec">
+      <tr><th>Campo na tela</th><th>LIXA 1<small>UNP 120</small></th><th>LIXA 2<small>UNS 80/120</small></th><th>LIXA 3<small>UNS 80/120</small></th><th>REBOLO<small>ESCOVA</small></th></tr>
+      <tr><td>Correção entrada</td><td><span class="v">100.0</span><span class="tg n">ANTECIPAÇÃO</span></td><td><span class="v neg">-25.0</span><span class="tg a">ATRASO</span></td><td><span class="v neg">-35.0</span><span class="tg a">ATRASO</span></td><td><span class="v">0.0</span></td></tr>
+      <tr><td>Correção saída</td><td><span class="v">75.0</span><span class="tg n">ANTECIPAÇÃO</span></td><td><span class="v">60.0</span><span class="tg n">ANTECIPAÇÃO</span></td><td><span class="v">60.0</span><span class="tg n">ANTECIPAÇÃO</span></td><td><span class="v">50.0</span><span class="tg n">ANTECIPAÇÃO</span></td></tr>
+      <tr><td>Rotação</td><td>HORÁRIA</td><td>HORÁRIA</td><td>HORÁRIA</td><td>HORÁRIA</td></tr>
+      <tr><td>Vel. cinta / rotação</td><td><span class="v">600</span> rpm</td><td><span class="v">500</span> rpm</td><td><span class="v">500</span> rpm</td><td><span class="v">1000</span> rpm</td></tr>
+      <tr><td>Limite veloc. esteira</td><td><span class="v">900</span> rpm</td><td><span class="v">515</span> rpm</td><td><span class="v">515</span> rpm</td><td class="dash">—</td></tr>
+      <tr><td>Oscilação papel</td><td>ATIVA · <span class="v">50</span>%</td><td class="dash">—</td><td class="dash">—</td><td>Modo: PADRÃO</td></tr>
+    </table></div>
+
+    <div class="sign">
+      <div class="ph">
+        <div class="crop" data-c=".2167,.431,.508,.244" data-r=".75"><img loading="lazy" decoding="async" src="img/p1_lixa2.jpg" alt="Janela de correção com atraso marcado">
+          <div class="mark" style="left:1.5%;top:8%;width:39%;height:13%"><i>1</i></div>
+          <div class="mark" style="left:22.5%;top:65%;width:53%;height:15%"><i>2</i></div></div>
+      </div>
+      <div>
+        <h3>Atraso ou antecipação?</h3>
+        <ul>
+          <li><span class="chip a">ATRASO</span><span>Valor com sinal <b>“–”</b> na tela (ex.: <b>-25.0</b>).</span></li>
+          <li><span class="chip n">ANTECIPAÇÃO</span><span>Valor <b>sem sinal</b> (ex.: <b>60.0</b>).</span></li>
+          <li><span><b>1</b> Toque no campo da correção · <b>2</b> marque ATRASO ou ANTECIPAÇÃO, digite o valor e toque em <b>OK</b>.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">3</span>Regular os grupos de lixa <small>· na máquina, fora do painel</small></h2>
+    <div class="g3">
+      <div class="ph"><div class="pn">1</div>
+        <div class="crop" data-c=".28,.03,.45,.927" data-r=".75"><img loading="lazy" decoding="async" src="img/reg1.jpg" alt="Grupo 1">
+          <div class="mark" style="left:44%;top:31%;width:32%;height:27%"><i>B</i></div>
+          <div class="mark" style="left:19%;top:50%;width:26%;height:23%"><i>C</i></div></div>
+        <div class="cap">Grupo 1 · ponta direita</div></div>
+      <div class="ph"><div class="pn">2</div>
+        <div class="crop" data-c=".22,0,.485,1" data-r=".75"><img loading="lazy" decoding="async" src="img/reg2.jpg" alt="Grupo 2">
+          <div class="mark" style="left:44.3%;top:14.5%;width:17.5%;height:12%"><i>A</i></div>
+          <div class="mark" style="left:26.8%;top:70.5%;width:20.6%;height:11.5%"><i>B</i></div>
+          <div class="mark" style="left:12.4%;top:82%;width:19.6%;height:13%"><i>C</i></div></div>
+        <div class="cap">Grupo 2 · meio</div></div>
+      <div class="ph"><div class="pn">3</div>
+        <div class="crop" data-c=".2,0,.485,1" data-r=".75"><img loading="lazy" decoding="async" src="img/reg3.jpg" alt="Grupo 3">
+          <div class="mark" style="left:27.8%;top:9.5%;width:17.5%;height:12%"><i>A</i></div>
+          <div class="mark" style="left:34%;top:67%;width:16.5%;height:7.5%"><i>B</i></div>
+          <div class="mark" style="left:46.4%;top:75%;width:16.5%;height:11.5%"><i>C</i></div></div>
+        <div class="cap">Grupo 3 · ponta esquerda</div></div>
+    </div>
+    <div class="notes cols">
+      <div class="note"><i>A</i><div><b>Altura</b>: contador no alto da coluna.</div></div>
+      <div class="note"><i>B</i><div><b>B</b> e <b>C</b>: <b>avanço/recuo</b> e <b>inclinação</b>. Gire o eixo sextavado e acompanhe o número no contador.</div></div>
+    </div>
+    <div class="alert-box" style="margin-top:14px">
+      <b>IMPORTANTE: regule a lixa o tempo todo, conforme a peça.</b>
+      <span>Mudou a peça ou o bordo saiu diferente? Ajuste altura, avanço/recuo e inclinação antes de continuar.</span>
+    </div>
+    <div class="rules">
+      <div><b>Use a lixa inteira.</b> Vá mudando a altura aos poucos para a peça pegar em toda a largura da cinta, e não gastar só uma faixa.</div>
+      <div><b>Oscilação do papel ATIVA (50%)</b> na Lixa 1 dos dois painéis: ajuda a gastar a cinta por igual.</div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">4</span>Regular o Painel 2 <small>· final da máquina · mesmo caminho do Painel 1</small></h2>
+    <div class="tbl"><table class="rec">
+      <tr><th>Campo na tela</th><th>LIXA 1<small>UNP 120</small></th><th>LIXA 2<small>UNS 80/120</small></th><th>LIXA 3<small>UNS 80/120</small></th><th>REBOLO<small>ESCOVA</small></th></tr>
+      <tr><td>Correção entrada</td><td><span class="v">50.0</span><span class="tg n">ANTECIPAÇÃO</span></td><td><span class="v neg">-30.0</span><span class="tg a">ATRASO</span></td><td><span class="v neg">-35.0</span><span class="tg a">ATRASO</span></td><td><span class="v neg">-5.0</span><span class="tg a">ATRASO</span></td></tr>
+      <tr><td>Correção saída</td><td><span class="v">15.0</span><span class="tg n">ANTECIPAÇÃO</span></td><td><span class="v">60.0</span><span class="tg n">ANTECIPAÇÃO</span></td><td><span class="v">60.0</span><span class="tg n">ANTECIPAÇÃO</span></td><td><span class="v">15.0</span><span class="tg n">ANTECIPAÇÃO</span></td></tr>
+      <tr><td>Rotação</td><td>HORÁRIA</td><td>HORÁRIA</td><td>HORÁRIA</td><td>HORÁRIA</td></tr>
+      <tr><td>Vel. cinta / rotação</td><td><span class="v">500</span> rpm</td><td><span class="v">500</span> rpm</td><td><span class="v">500</span> rpm</td><td><span class="v">1000</span> rpm</td></tr>
+      <tr><td>Limite veloc. esteira</td><td><span class="v">900</span> rpm</td><td><span class="v">515</span> rpm</td><td><span class="v">515</span> rpm</td><td class="dash">—</td></tr>
+      <tr><td>Oscilação papel</td><td>ATIVA · <span class="v">50</span>%</td><td class="dash">—</td><td class="dash">—</td><td>Modo: PADRÃO</td></tr>
+    </table></div>
+    <div class="two" style="margin-top:12px">
+      <div class="rules" style="margin-top:0;grid-template-columns:1fr"><div class="warn"><b>Receita no Painel 2 = nº 3.</b> No Painel 1 a receita 25 mm é a nº 5; no Painel 2 é a nº 3. Confira sempre no alto da tela.</div></div>
+      <div class="grit"><div><small>LIXA ÚNICA</small><strong>360</strong></div><div style="font-size:14px"><b>Grão 360</b> é a lixa única usada aqui. Sem lixa 360: não improvise, avise o líder.</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Teste antes de rodar a pilha</h2>
+    <div class="flow">
+      <div class="fl"><i>1</i><b>Passe 1 peça</b><span>Peça de teste com a receita 25 mm</span></div>
+      <div class="fl"><i>2</i><b>Confira o bordo</b><span>Veja a qualidade em todo o comprimento</span></div>
+      <div class="fl"><i>3</i><b>Ajuste o grupo</b><span>Altura, avanço/recuo ou inclinação</span></div>
+      <div class="fl"><i>4</i><b>Repita até ficar bom</b><span>Só então rode a pilha</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">5</span>Rodar a pilha completa</h2>
+    <div class="final">
+      <h3>Antes de rodar a pilha, confira tudo:</h3>
+      <ul>
+        <li><span class="ck">✔</span><span>Painéis de ligar 1 e 2 e painel de rede em <b>ON</b></span></li>
+        <li><span class="ck">✔</span><span>Chave geral em <b>ON</b> e os <b>3 botões acesos</b></span></li>
+        <li><span class="ck">✔</span><span>Painel 1: <b>receita 25 mm</b> (nº 5) conferida</span></li>
+        <li><span class="ck">✔</span><span>Painel 2: <b>receita 25 mm</b> (nº 3) conferida</span></li>
+        <li><span class="ck">✔</span><span>Grupos de lixa regulados: <b>altura, avanço/recuo, inclinação</b></span></li>
+        <li><span class="ck">✔</span><span><b>Peça de teste aprovada</b> e esteira ligada</span></li>
+      </ul>
+    </div>
+    <div class="two" style="margin-top:12px">
+      <div class="navy"><b>Passe os <em>2 lados</em> da peça</b><span>Termine um lado, vire a peça e passe o outro lado.</span></div>
+      <div class="navy"><b>Teste aprovado → <em>pilha inteira</em></b><span>Continue conferindo o bordo durante a pilha e ajuste os grupos quando precisar.</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="alert">Botão apagado, receita diferente ou bordo ruim? PARE E AVISE O LÍDER.</div>
+  </section>
+
+  <section>
+    <a class="pdf" href="Treinamento_Lixadeira_de_Bordo.pdf" download>⬇ Baixar o treinamento em PDF (4 folhas)</a>
+  </section>
+</main>
+<footer>Referência: NR-12 (segurança no trabalho em máquinas e equipamentos) · Ornare · Qualidade industrial</footer>
+<script>
+  // Recorte das fotos: data-c = "x,y,w,h" (frações da imagem), data-r = largura/altura da imagem
+  document.querySelectorAll('.crop').forEach(function (el) {
+    var c = el.dataset.c.split(',').map(Number), r = Number(el.dataset.r);
+    el.style.aspectRatio = (c[2] * r) / c[3];
+    var img = el.querySelector('img');
+    img.style.width = (100 / c[2]) + '%';
+    img.style.left = (-c[0] / c[2] * 100) + '%';
+    img.style.top = (-c[1] / c[3] * 100) + '%';
+  });
+</script>
+</body>
+</html>

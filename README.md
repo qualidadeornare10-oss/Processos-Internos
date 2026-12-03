@@ -30,6 +30,7 @@ Pelo link acima, ou localmente: baixe o repositório e abra `index.html` no nave
 | `index.html` | Página inicial: o operador escolhe a máquina (QR code aponta para cá) |
 | `ibotic.html` | Processo da IBotic (pintura interna), com o conteúdo e o layout |
 | `maclinea/` | Processo da Lixadeira Maclinea, fotos e o aviso em PDF |
+| `lixadeira-bordo/` | Processo da Lixadeira de Bordo (Cefla): interruptores, receita 25 mm dos 2 painéis, grupos de lixa e o treinamento em PDF |
 | `assets/` | Fotos e vídeo do teste da IBotic |
 
 ## Tecnologias
