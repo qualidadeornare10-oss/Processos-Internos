@@ -30,6 +30,18 @@
   .go { margin-top: auto; padding-top: 12px; display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 14px; color: var(--navy); }
   .go span { width: 34px; height: 34px; border-radius: 50%; background: var(--navy); color: var(--yellow); display: grid; place-items: center; font-size: 18px; }
   footer { text-align: center; font-size: 12px; color: var(--muted); padding: 0 16px 28px; }
+  .sheet-bg { position: fixed; inset: 0; background: rgba(17,24,39,.55); display: none; align-items: flex-end; justify-content: center; z-index: 10; }
+  .sheet-bg.on { display: flex; }
+  .sheet { background: #fff; width: 100%; max-width: 520px; border-radius: 18px 18px 0 0; padding: 20px 18px 26px; animation: up .2s ease-out; }
+  @media (min-width: 600px) { .sheet-bg { align-items: center; } .sheet { border-radius: 18px; } }
+  @keyframes up { from { transform: translateY(30px); opacity: 0; } }
+  .sheet h3 { font-size: 22px; font-weight: 900; color: var(--navy); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+  .sheet h3 button { border: 0; background: #F3F4F6; width: 36px; height: 36px; border-radius: 50%; font-size: 16px; cursor: pointer; }
+  .opt { display: flex; align-items: center; gap: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; text-decoration: none; color: inherit; margin-top: 10px; }
+  .opt:hover, .opt:focus-visible { border-color: var(--yellow); background: #FFFBEB; outline: none; }
+  .opt .ic { width: 44px; height: 44px; border-radius: 10px; background: var(--navy); color: var(--yellow); display: grid; place-items: center; font-size: 20px; flex: none; }
+  .opt b { display: block; font-size: 16px; color: var(--navy); }
+  .opt small { font-size: 13px; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -45,33 +57,56 @@
   <div class="wrap">
     <div class="label">Máquinas</div>
     <div class="grid">
-      <a class="card" href="maclinea/">
+      <a class="card" href="maclinea/" data-nome="Lixadeira Maclinea" data-cat="https://www.maclinea.com.br/produtos/lixadeira-serie-sp3/" data-catdesc="Página oficial da SP3 · guia de peças">
         <div class="thumb" style="background-image:url('maclinea/img/maquina.jpg')"><div class="tag">Lixação</div></div>
         <div class="info">
           <h2>Lixadeira Maclinea</h2>
           <p>Lixas por setor, alavancas, regulagem da espessura, padrão espelho e finalização da peça.</p>
-          <div class="go">Ver processo <span>›</span></div>
+          <div class="go">Ver opções <span>›</span></div>
         </div>
       </a>
-      <a class="card" href="lixadeira-bordo/">
+      <a class="card" href="lixadeira-bordo/" data-nome="Lixadeira de Bordo" data-cat="https://wtp.hoechsmann.com/de/lexikon/pdf/cef_profilmaschinen_2019_de_en_fr_it_es.pdf" data-catdesc="Cefla · catálogo de molduras (BPS) · PDF">
         <div class="thumb" style="background-image:url('lixadeira-bordo/img/reg3.jpg');background-position:center 40%"><div class="tag">Lixação de bordo</div></div>
         <div class="info">
           <h2>Lixadeira de Bordo</h2>
           <p>Ligar a máquina, receita 25 mm nos 2 painéis, regulagem dos grupos de lixa e checklist antes da pilha.</p>
-          <div class="go">Ver processo <span>›</span></div>
+          <div class="go">Ver opções <span>›</span></div>
         </div>
       </a>
-      <a class="card" href="ibotic.html">
+      <a class="card" href="ibotic.html" data-nome="IBotic" data-cat="https://wtp.hoechsmann.com/en/lexikon/pdf/cef_ibotic_2017_de_en_fr_it_es.pdf" data-catdesc="Cefla · catálogo iBotic · PDF">
         <div class="thumb" style="background-image:url('assets/17ec7dcd49c3adab96c15c45c5144341.jpg');background-position:center 60%"><div class="tag">Pintura</div></div>
         <div class="info">
           <h2>IBotic</h2>
           <p>Pintura interna: preparação da peça, parâmetros da máquina, pintura e resultado.</p>
-          <div class="go">Ver processo <span>›</span></div>
+          <div class="go">Ver opções <span>›</span></div>
         </div>
       </a>
     </div>
   </div>
 </main>
 <footer>Ornare · Qualidade industrial</footer>
+<div class="sheet-bg" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-t">
+  <div class="sheet">
+    <h3><span id="sheet-t"></span><button type="button" id="sheet-x" aria-label="Fechar">✕</button></h3>
+    <a class="opt" id="opt-proc" href="#"><span class="ic">▶</span><span><b>Processo da máquina</b><small>Passo a passo com imagens e instruções</small></span></a>
+    <a class="opt" id="opt-cat" href="#" target="_blank" rel="noopener"><span class="ic">📄</span><span><b>Catálogo do fabricante</b><small id="opt-cat-d"></small></span></a>
+  </div>
+</div>
+<script>
+(function(){
+  var bg=document.getElementById('sheet'),t=document.getElementById('sheet-t'),pr=document.getElementById('opt-proc'),ct=document.getElementById('opt-cat'),cd=document.getElementById('opt-cat-d');
+  document.querySelectorAll('a.card').forEach(function(c){
+    c.addEventListener('click',function(e){
+      e.preventDefault();
+      t.textContent=c.dataset.nome; pr.href=c.getAttribute('href'); ct.href=c.dataset.cat; cd.textContent=c.dataset.catdesc;
+      bg.classList.add('on'); pr.focus();
+    });
+  });
+  function close(){ bg.classList.remove('on'); }
+  document.getElementById('sheet-x').onclick=close;
+  bg.addEventListener('click',function(e){ if(e.target===bg) close(); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') close(); });
+})();
+</script>
 </body>
 </html>
