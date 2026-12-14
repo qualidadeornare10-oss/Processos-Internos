@@ -33,6 +33,7 @@ Pelo link acima, ou localmente: baixe o repositório e abra `index.html` no nave
 | `destefani/` | Processo da Lixadeira Destefani (Giardina): ligar, tamanho da peça, lixas para brilho e madeira, troca da lixa, pressão do ar e o treinamento em PDF |
 | `lixadeira-bordo/` | Processo da Lixadeira de Bordo (Cefla): interruptores, receita 25 mm dos 2 painéis, grupos de lixa e o treinamento em PDF |
 | `linha-uv1/` | Processo da Linha UV 1: ligar a linha, lixas dos 2 grupos, gramatura dos aplicadores, fornos UV e o treinamento em PDF |
+| `linha-uv2/` | Processo da Linha UV 2 (madeirado): lixas dos 2 grupos, alavancas, painéis, gramatura, fornos UV, o que muda no colorido e no Point e o treinamento em PDF |
 | `assets/` | Fotos e vídeo do teste da IBotic |
 
 ## Tecnologias
