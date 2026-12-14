@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Treinamento · Lixadeira Destefani Giardina</title>
+<!-- Gerar o PDF: Imprimir > Salvar como PDF, A4, margens: nenhuma, gráficos de fundo ligados. -->
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --navy: #111827; --yellow: #F5C518; --red: #D92D2D; --red-bg: #FDF1F1;
+    --green: #1E8E3E; --green-bg: #EFF8F1; --blue: #1D4ED8; --blue-bg: #F3F7FF;
+    --ink: #1F2937; --muted: #4B5563; --line: #E5E7EB; --card: #F7F8FA;
+  }
+  html, body { background: #9CA3AF; }
+  body { font-family: "Segoe UI", "DejaVu Sans", Arial, sans-serif; color: var(--ink);
+         -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 210mm; height: 297mm; background: #fff; margin: 0 auto; position: relative;
+          overflow: hidden; page-break-after: always; display: flex; flex-direction: column; }
+  .page:last-child { page-break-after: auto; }
+  @media screen { .page { margin: 16px auto; box-shadow: 0 4px 18px rgba(0,0,0,.25); } }
+
+  .hdr { background: var(--navy); color: #fff; padding: 20px 30px 16px; position: relative; border-bottom: 6px solid var(--yellow); }
+  .eyebrow { color: var(--yellow); font-size: 10.5px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; }
+  .hdr h1 { font-size: 34px; font-weight: 900; letter-spacing: .5px; line-height: 1.1; margin-top: 4px; }
+  .hdr p { color: #CBD5E1; font-size: 13px; margin-top: 5px; }
+  .hdr .badge { position: absolute; right: 30px; top: 22px; text-align: right; }
+  .hdr .badge b { display: block; font-size: 11px; color: var(--yellow); letter-spacing: 2px; }
+  .hdr .badge span { display: inline-block; margin-top: 4px; border: 1.5px solid #475569; border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: 700; color: #E2E8F0; }
+  .hdr.slim { padding: 12px 30px; display: flex; align-items: center; justify-content: space-between; }
+  .hdr.slim h1 { font-size: 20px; margin: 0; }
+
+  .body { padding: 16px 30px 18px; flex: 1; display: flex; flex-direction: column; gap: 14px; justify-content: flex-start; }
+  .sec-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; margin-bottom: 8px; }
+  .sec-title::before { content: ""; width: 6px; height: 18px; background: var(--yellow); border-radius: 1px; }
+  .sec-title small { font-weight: 600; color: var(--muted); text-transform: none; letter-spacing: 0; font-size: 12px; }
+
+  .steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .step { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 8px 16px; text-align: center; position: relative; }
+  .step .n { position: absolute; top: -8px; left: -6px; width: 22px; height: 22px; border-radius: 50%; background: var(--navy); color: var(--yellow); font-size: 12px; font-weight: 800; display: grid; place-items: center; border: 2px solid #fff; }
+  .step .ic { width: 60px; height: 60px; margin: 0 auto 9px; border-radius: 10px; background: #FFF6D1; display: grid; place-items: center; color: var(--navy); }
+  .step .ic svg { width: 36px; height: 36px; }
+  .step b { display: block; font-size: 14.5px; line-height: 1.2; }
+  .step span { display: block; font-size: 11.5px; color: var(--muted); margin-top: 3px; line-height: 1.25; }
+  .step.hot { background: var(--red-bg); border: 2px solid var(--red); }
+  .step.hot .ic { background: var(--red); color: #fff; }
+  .step.hot b { color: var(--red); }
+
+  .ph { position: relative; border-radius: 10px; overflow: hidden; border: 2.5px solid var(--navy); background: #000; }
+  .ph img { display: block; width: 100%; height: auto; }
+  .ph img.fix { object-fit: cover; }
+  .ph .cap { position: absolute; left: 0; right: 0; bottom: 0; background: var(--navy); color: #fff; font-size: 11.5px; font-weight: 800; text-align: center; padding: 5px 4px; letter-spacing: .3px; }
+  .ph .cap.green { background: var(--green); }
+  .ph .pn { position: absolute; top: 7px; left: 7px; width: 26px; height: 26px; border-radius: 50%; background: var(--yellow); color: var(--navy); font-weight: 900; font-size: 13px; display: grid; place-items: center; border: 2px solid #fff; }
+  .mark { position: absolute; border: 3.5px solid var(--red); border-radius: 6px; box-shadow: 0 0 0 2px rgba(255,255,255,.85), inset 0 0 0 1px rgba(255,255,255,.5); }
+  .mark i { position: absolute; top: -12px; left: -12px; width: 24px; height: 24px; border-radius: 50%; background: var(--red); color: #fff; font-style: normal; font-weight: 900; font-size: 13px; display: grid; place-items: center; border: 2px solid #fff; }
+  .mark em { position: absolute; left: 50%; transform: translateX(-50%); bottom: -26px; background: #fff; color: var(--navy); font-style: normal; font-weight: 900; font-size: 11px; padding: 1px 6px; border-radius: 5px; border: 2px solid var(--red); white-space: nowrap; }
+  .mark em.top { bottom: auto; top: -26px; }
+  .mark.up::after { content: "▲"; position: absolute; right: -11px; top: -13px; width: 22px; height: 22px; border-radius: 50%; background: var(--yellow); color: var(--navy); font-size: 11px; display: grid; place-items: center; border: 2px solid #fff; }
+  .sx-mark em { top: 40%; bottom: auto; font-size: 16px; padding: 3px 9px; border-width: 2.5px; }
+  .sx-mark.off { border-color: #9CA3AF; background: rgba(17,24,39,.45); }
+  .sx-mark.off i { background: #6B7280; }
+  .sx-mark.off em { border-color: #6B7280; color: #6B7280; font-size: 13px; }
+
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .sx { display: grid; grid-template-columns: 1.6fr 1fr; gap: 14px; align-items: stretch; }
+  .sx-cards { display: flex; flex-direction: column; gap: 10px; }
+  .sx-card { flex: 1; background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; justify-content: center; gap: 9px; }
+  .sx-head { display: flex; align-items: center; gap: 8px; }
+  .sx-head i { width: 26px; height: 26px; border-radius: 50%; background: var(--red); color: #fff; font-style: normal; font-weight: 900; font-size: 13px; display: grid; place-items: center; }
+  .sx-head b { font-size: 17px; font-weight: 900; color: var(--navy); }
+  .sx-head span { margin-left: auto; font-size: 10.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .sx-card.off { background: #F3F4F6; }
+  .sx-card.off .sx-head i { background: #6B7280; }
+  .g { border-radius: 8px; padding: 7px 9px; border: 1.5px solid transparent; display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+  .g small { display: block; font-size: 9px; font-weight: 800; letter-spacing: .6px; }
+  .g strong { display: block; font-size: 30px; font-weight: 900; line-height: 1.05; white-space: nowrap; }
+  .g.main { background: var(--green); color: #fff; }
+  .g.alt { background: #FFF6D1; color: var(--navy); border-color: #E9C640; }
+  .g.alt strong { font-size: 24px; padding-top: 3px; }
+  .g.dis { background: #E5E7EB; border-color: #9CA3AF; color: #4B5563; }
+  .g.dis strong { font-size: 17px; padding-top: 8px; }
+
+  .rule { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .rule.three { grid-template-columns: 1fr 1fr 1.3fr; }
+  .rule div { background: #fff; border-radius: 8px; padding: 8px 10px; font-size: 11.5px; line-height: 1.3; border: 1px solid var(--line); border-left: 5px solid var(--blue); }
+  .rule div.warn { border-left-color: var(--red); background: var(--red-bg); }
+  .rule .r-main { border-left-color: var(--green); } .rule .r-alt { border-left-color: #E9C640; }
+  .rule b { color: var(--navy); } .rule div.warn b { color: var(--red); }
+  .chip { display: inline-block; font-size: 9.5px; font-weight: 900; letter-spacing: .6px; padding: 2px 7px; border-radius: 4px; margin-bottom: 3px; }
+  .chip.main { background: var(--green); color: #fff; } .chip.alt { background: #FFF6D1; color: var(--navy); border: 1px solid #E9C640; }
+
+  .notes4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .notes4 div, .note { display: flex; gap: 7px; align-items: flex-start; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; font-size: 11.5px; line-height: 1.3; }
+  .notes4 i, .note i { flex: 0 0 22px; height: 22px; border-radius: 50%; background: var(--red); color: #fff; font-style: normal; font-weight: 900; font-size: 11px; display: grid; place-items: center; }
+
+  table.pn { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px; border: 2px solid var(--navy); border-radius: 10px; overflow: hidden; }
+  .pn th { background: var(--navy); color: var(--yellow); font-size: 10.5px; letter-spacing: .6px; text-transform: uppercase; padding: 8px; text-align: left; }
+  .pn td { padding: 8px 8px; border-top: 1px solid var(--line); vertical-align: middle; }
+  .pn tr.forno td { background: #FFF8E1; }
+  .pn tr.off td { background: #F3F4F6; color: #6B7280; }
+  .pn td.n { width: 34px; font-weight: 900; font-size: 15px; text-align: center; color: var(--navy); }
+  .pn small { color: var(--muted); }
+  .tag { display: inline-block; font-size: 9.5px; font-weight: 900; letter-spacing: .5px; padding: 2px 6px; border-radius: 4px; color: #fff; margin-right: 4px; }
+  .tag.g { background: var(--blue); } .tag.f { background: #B45309; } .tag.d { background: #6B7280; }
+
+  .dis-box { background: #F3F4F6; border: 2px solid #9CA3AF; border-radius: 12px; padding: 12px 14px; }
+  .dis-box h4 { font-size: 14px; font-weight: 900; color: #374151; margin-bottom: 8px; }
+  .dis-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .dis-list div { background: #fff; border: 1.5px dashed #9CA3AF; border-radius: 8px; padding: 8px; text-align: center; font-size: 11px; color: var(--muted); }
+  .dis-list b { display: block; font-size: 18px; color: #374151; }
+
+  .alert { display: grid; grid-template-columns: 170px 1fr; gap: 14px; align-items: center; background: var(--red-bg); border: 2.5px solid var(--red); border-radius: 12px; padding: 12px; }
+  .alert h3 { font-size: 17px; font-weight: 900; color: var(--red); line-height: 1.2; }
+  .alert p { font-size: 12px; line-height: 1.4; margin-top: 6px; }
+
+  .foot { margin-top: auto; background: var(--green); color: #fff; padding: 14px 30px; display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+  .foot b { font-size: 21px; font-weight: 900; line-height: 1.15; }
+  .foot small { font-size: 10.5px; text-align: right; color: #D7F3DF; line-height: 1.35; }
+  .cont { margin-top: auto; background: var(--navy); color: #CBD5E1; font-size: 11px; padding: 9px 30px; display: flex; justify-content: space-between; }
+  .cont b { color: var(--yellow); }
+  .ex { display:grid; grid-template-columns: 1fr 1fr 1.05fr; gap:12px; align-items:stretch; }
+  .ex .dis-list { grid-template-columns:1fr; }
+  .alert .ph img { height:150px !important; }
+  .tw { display:grid; gap:12px; }
+  .tw .sec-title { margin-bottom:6px; }
+  .pn.fn td { font-size:11.5px; }
+  .pn.fn tr td { background:#FFF8E1; }
+  .g4 { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+  .g4 .cap { font-size:10.5px; }
+  .mark.down::after { content: "▼"; position: absolute; right: -11px; top: -13px; width: 22px; height: 22px; border-radius: 50%; background: var(--yellow); color: var(--navy); font-size: 11px; display: grid; place-items: center; border: 2px solid #fff; }
+  @media screen and (max-width: 820px) {
+    html, body { background: #F3F4F6; }
+    .page { width: auto; height: auto; margin: 0 0 14px; box-shadow: none; overflow: visible; }
+    .hdr { padding: 58px 16px 14px; }
+    .hdr.slim { padding: 58px 16px 12px; }
+    .hdr h1 { font-size: 28px; }
+    .hdr.slim h1 { font-size: 18px; }
+    .hdr .badge { position: static; text-align: left; margin-top: 8px; }
+    .body { padding: 14px; }
+    .steps { grid-template-columns: 1fr 1fr; }
+    .g4 { grid-template-columns: 1fr 1fr; }
+    .g4 img { height: 380px !important; }
+    .sx, .g2, .rule, .rule.three, div[style*="1.395fr"] { grid-template-columns: 1fr !important; }
+    .ex { grid-template-columns: 1fr; }
+    .ex .dis-box { grid-column: 1 / -1; }
+    .notes4 { grid-template-columns: 1fr 1fr; }
+    .tw > div { overflow-x: auto; }
+    .pn.fn { min-width: 560px; }
+    .cont { flex-direction: column; gap: 4px; padding: 9px 16px; }
+    .foot { flex-direction: column; align-items: flex-start; padding: 14px 16px; }
+    .foot b { font-size: 18px; } .foot small { text-align: left; }
+  }
+  /* Ajustes compartilhados com a UV 2 */
+  .mat { border: 2px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.5; }
+  .mat h3 { font-size: 18px; font-weight: 900; margin-bottom: 4px; }
+  .mat.md { border-color: #B45309; background: #FFF8E1; } .mat.md h3 { color: #B45309; }
+  .mat.cl { border-color: var(--blue); background: var(--blue-bg); } .mat.cl h3 { color: var(--blue); }
+  .sx-mark.off { background: rgba(107,114,128,.68); }
+  .alv { margin: 6px 0 8px; } .alv img { aspect-ratio: 9/5; object-fit: cover; object-position: center 70%; }
+  .forno-ph img { aspect-ratio: 360/215; object-fit: cover; object-position: center 45%; }
+
+  /* Ajustes da Destefani */
+  .duo { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; align-items: stretch; }
+  .lst { display: flex; flex-direction: column; gap: 9px; justify-content: center; }
+  .lst .note { font-size: 13.5px; line-height: 1.35; padding: 11px 12px; flex: 1; align-items: center; }
+  .lst .note i { flex-basis: 26px; height: 26px; font-size: 13px; }
+  .lst .note.hot { background: var(--red-bg); border: 2px solid var(--red); }
+  .lx { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+  .pr .mark em { top: 46%; bottom: auto; font-size: 17px; line-height: 1.2; }
+  .mark i.w { width: auto; padding: 0 7px; border-radius: 12px; white-space: nowrap; }
+  .drag { display: none; }
+  @media screen and (max-width: 820px) { .duo { grid-template-columns: 1fr !important; } }
+  @media screen and (max-width: 640px) { .scr { overflow-x: auto; } .front { width: 760px; } .front .cap { text-align: left; padding-left: 14px; } .drag { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; } }
+</style>
+</head>
+<body>
+<style>.back-fab{position:fixed;top:12px;left:12px;z-index:999;display:inline-flex;align-items:center;gap:6px;background:#111827;color:#E2E8F0;text-decoration:none;font:700 14px "Segoe UI",system-ui,Arial,sans-serif;border:1.5px solid #475569;border-radius:99px;padding:8px 14px;box-shadow:0 3px 10px rgba(0,0,0,.3)}.back-fab:hover{border-color:#F5C518;color:#F5C518}@media print{.back-fab{display:none}}</style>
+<a class="back-fab" href="../">‹ Todas as máquinas</a>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-power" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></g></symbol>
+    <symbol id="i-belt" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="7" y="1.5" width="10" height="21" rx="5"/><circle cx="12" cy="6.5" r="2.2"/><circle cx="12" cy="17.5" r="2.2"/></g></symbol>
+    <symbol id="i-lever" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="15" width="12" height="6" rx="1.5"/><path d="M9 15V6"/><circle cx="9" cy="4.5" r="2.3" fill="currentColor"/><path d="M19 11V3M16 6l3-3 3 3"/></g></symbol>
+    <symbol id="i-panel" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="2.5" width="18" height="19" rx="2"/><rect x="6.5" y="5.5" width="11" height="5" rx="1"/><circle cx="8.5" cy="15.5" r="2"/><circle cx="15.5" cy="15.5" r="2"/></g></symbol>
+    <symbol id="i-line" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="9" width="21" height="7" rx="3.5"/><circle cx="6" cy="12.5" r="1.6"/><circle cx="12" cy="12.5" r="1.6"/><circle cx="18" cy="12.5" r="1.6"/><path d="M14 4h7M18 1.5 21 4l-3 2.5"/></g></symbol>
+  </defs>
+</svg>
+
+<!-- PÁGINA 1 -->
+<section class="page">
+  <header class="hdr">
+    <div class="eyebrow">Ornare · Treinamento operacional · Lixação</div>
+    <h1>LIXADEIRA DESTEFANI</h1>
+    <p>Giardina · como ligar, ajustar o tamanho da peça e trocar as lixas.</p>
+    <div class="badge"><b>MÁQUINA</b><span>Destefani · Giardina</span></div>
+  </header>
+  <div class="body" style="justify-content:space-evenly">
+    <div>
+      <div class="sec-title">Faça nessa ordem</div>
+      <div class="steps">
+        <div class="step"><div class="n">1</div><div class="ic"><svg><use href="#i-belt"/></svg></div><b>Conferir as lixas</b><span>Grão certo para o material</span></div>
+        <div class="step"><div class="n">2</div><div class="ic"><svg><use href="#i-line"/></svg></div><b>Fechar as portas</b><span>Aberta, a lixa não roda</span></div>
+        <div class="step"><div class="n">3</div><div class="ic"><svg><use href="#i-power"/></svg></div><b>Ligar a máquina</b><span>Apertar START</span></div>
+        <div class="step"><div class="n">4</div><div class="ic"><svg><use href="#i-panel"/></svg></div><b>Tamanho da peça</b><span>Colocar o mm na tela</span></div>
+        <div class="step hot"><div class="n">5</div><div class="ic"><svg><use href="#i-power"/></svg></div><b>START de novo</b><span>Toda vez que mudar o mm</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="sec-title">Antes de tudo: qual lixa usar?</div>
+      <div class="g2">
+        <div class="mat cl"><h3>BRILHO</h3><div class="lx"><div class="g main"><small>LIXA 1</small><strong>1500</strong></div><div class="g main"><small>LIXA 2</small><strong>2000</strong></div></div></div>
+        <div class="mat md"><h3>MADEIRA</h3><div class="lx"><div class="g main"><small>LIXA 1</small><strong>1200</strong></div><div class="g main"><small>LIXA 2</small><strong>1500</strong></div></div></div>
+      </div>
+    </div>
+    <div>
+      <div class="sec-title">Ligar e ajustar o tamanho da peça</div>
+      <div class="duo">
+        <div class="ph"><img src="img/painel.jpg" alt="Painel da Destefani">
+          <div class="mark" style="left:33.5%;top:75.5%;width:14.5%;height:15%"><i class="w">1 e 3</i></div>
+          <div class="mark" style="left:17%;top:29.5%;width:10%;height:19%"><i>2</i></div>
+          <div class="cap">Painel · o valor da foto é só exemplo</div></div>
+        <div class="lst">
+          <div class="note"><i>1</i><span>Com a máquina ligada, aperte <b>START</b>.</span></div>
+          <div class="note"><i>2</i><span>Coloque na tela o <b>tamanho da peça em mm</b>.</span></div>
+          <div class="note hot"><i>3</i><span>Aperte <b>START de novo</b>.<br>Trocou o mm da peça? <b>START outra vez, sempre.</b></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="cont"><span>Lixadeira Destefani · Giardina</span><span>Continua: <b>troca das lixas e pressão do ar →</b></span></div>
+</section>
+
+<!-- PÁGINA 2 -->
+<section class="page">
+  <header class="hdr slim"><div><div class="eyebrow">Lixadeira Destefani</div><h1>TROCA DAS LIXAS E PRESSÃO DO AR</h1></div></header>
+  <div class="body" style="justify-content:space-evenly">
+    <div>
+      <div class="sec-title">Onde fica cada coisa <small>· frente da máquina, porta aberta</small></div>
+      <div class="drag">Arraste a foto para o lado →</div><div class="scr"><div class="ph front"><img src="img/frente.jpg" alt="Frente da Destefani com a porta aberta">
+        <div class="mark" style="left:6.9%;top:6%;width:10.2%;height:24.5%"><em>PAINEL</em></div>
+        <div class="mark" style="left:23.5%;top:5%;width:11%;height:20.5%"><em>PRESSÃO DO AR</em></div>
+        <div class="mark" style="left:18.2%;top:37.2%;width:3.2%;height:7%"><em>BOTÃO DA LIXA</em></div>
+        <div class="mark" style="left:52%;top:8%;width:25%;height:17%"><em>LIXA 1</em></div>
+        <div class="cap">A LIXA 2 fica do outro lado da máquina</div></div></div>
+    </div>
+    <div>
+      <div class="sec-title">Trocar a lixa <small>· sem peça passando e com a lixa parada</small></div>
+      <div class="duo" style="grid-template-columns:1fr 1.15fr">
+        <div class="ph"><img src="img/botao_lixa.jpg" alt="Botão que solta a lixa"><div class="mark" style="left:29%;top:37%;width:16.5%;height:21%"><em class="top">BOTÃO DA LIXA</em></div><div class="cap">Puxar solta · apertar prende</div></div>
+        <div class="lst">
+          <div class="note hot"><i>1</i><span><b>Abra a porta:</b> a lixa para sozinha. Espere parar toda. <b>Não precisa desligar a máquina.</b></span></div>
+          <div class="note"><i>2</i><span><b>Puxe o botão de cima</b>: a lixa desce.</span></div>
+          <div class="note"><i>3</i><span>Troque a lixa pelo <b>grão certo</b>.</span></div>
+          <div class="note"><i>4</i><span><b>Aperte o mesmo botão para dentro.</b></span></div>
+          <div class="note"><i>5</i><span><b>Feche a porta:</b> a lixa volta a rodar.</span></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="sec-title">Pressão do ar <small>· só a manutenção mexe</small></div>
+      <div class="duo" style="grid-template-columns:1fr 1.6fr">
+        <div class="ph pr"><img src="img/pressao.jpg" alt="Reguladores de pressão do ar">
+          <div class="mark" style="left:3%;top:5%;width:17.5%;height:75%"><em>3</em></div>
+          <div class="mark" style="left:22%;top:5%;width:15%;height:75%"><em>3</em></div>
+          <div class="mark" style="left:38.6%;top:5%;width:15%;height:75%"><em>2</em></div>
+          <div class="cap">Da esquerda para a direita: 3 · 3 · 2</div></div>
+        <div class="alert" style="grid-template-columns:1fr"><div><h3>⚠ NÃO MEXER NAS CHAVES DE PRESSÃO</h3><p style="font-size:14px">A máquina funciona assim: <b>3 · 3 · 2</b>.</p><p style="font-size:14px"><b>Só a manutenção mexe nessas chaves.</b></p></div></div>
+      </div>
+    </div>
+    <div class="rule" style="grid-template-columns:1fr"><div class="warn" style="font-size:14px"><b>PEÇA BRILHO:</b> não passar bucha no final.</div></div>
+  </div>
+  <footer class="foot">
+    <b>Lixa certa, portas fechadas e mm ajustado?<br>APERTE START E PODE LIXAR.</b>
+    <small>Algo fora do padrão?<br>Pare e avise o líder.</small>
+  </footer>
+</section>
+
+</body>
+</html>
