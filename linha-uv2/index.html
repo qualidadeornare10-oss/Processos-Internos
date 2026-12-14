@@ -170,8 +170,11 @@
   .page.tela { height: auto; min-height: 0; padding-bottom: 20px; }
   .sx.lin { grid-template-columns: 335px 1fr; } .sx.lin .sx-card > span { font-size: 15px; }
   .ex .ph { align-self: start; } .ex .dis-box { padding: 10px 12px; } .ex .dis-list div { padding: 4px 6px; } .ex .dis-list b { font-size: 16px; }
+  .steps.s6 { grid-template-columns: repeat(6, 1fr); } .s6 .step b { font-size: 13.5px; }
+  .g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; } .g3 .ph img { aspect-ratio: 3/4; }
+  .bip { display: flex; gap: 14px; align-items: center; background: var(--red-bg); border: 2.5px solid var(--red); border-radius: 12px; padding: 14px 18px; } .bip i { flex: 0 0 38px; height: 38px; border-radius: 50%; background: var(--red); color: #fff; font-style: normal; font-weight: 900; font-size: 19px; display: grid; place-items: center; } .bip h3 { font-size: 21px; font-weight: 900; color: var(--red); } .bip p { font-size: 14px; margin-top: 3px; }
   @media print { .tela { display: none !important; } }
-  @media screen and (max-width: 820px) { .so-md { grid-template-columns: 1fr; } .hdr.slim { flex-wrap: wrap; gap: 8px; } }
+  @media screen and (max-width: 820px) { .steps.s6 { grid-template-columns: 1fr 1fr; } .g3 { grid-template-columns: 1fr; } .so-md { grid-template-columns: 1fr; } .hdr.slim { flex-wrap: wrap; gap: 8px; } }
 </style>
 </head>
 <body>
@@ -184,6 +187,7 @@
     <symbol id="i-belt" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="7" y="1.5" width="10" height="21" rx="5"/><circle cx="12" cy="6.5" r="2.2"/><circle cx="12" cy="17.5" r="2.2"/></g></symbol>
     <symbol id="i-lever" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="15" width="12" height="6" rx="1.5"/><path d="M9 15V6"/><circle cx="9" cy="4.5" r="2.3" fill="currentColor"/><path d="M19 11V3M16 6l3-3 3 3"/></g></symbol>
     <symbol id="i-panel" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="2.5" width="18" height="19" rx="2"/><rect x="6.5" y="5.5" width="11" height="5" rx="1"/><circle cx="8.5" cy="15.5" r="2"/><circle cx="15.5" cy="15.5" r="2"/></g></symbol>
+    <symbol id="i-piece" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 18.5h19v3h-19z"/><ellipse cx="12" cy="14" rx="7" ry="2.2"/><path d="M8 12V9a4 4 0 0 1 8 0v3M16 7.5l5-3"/></g></symbol>
     <symbol id="i-line" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="9" width="21" height="7" rx="3.5"/><circle cx="6" cy="12.5" r="1.6"/><circle cx="12" cy="12.5" r="1.6"/><circle cx="18" cy="12.5" r="1.6"/><path d="M14 4h7M18 1.5 21 4l-3 2.5"/></g></symbol>
   </defs>
 </svg>
@@ -193,18 +197,19 @@
   <header class="hdr">
     <div class="eyebrow">Ornare · Treinamento operacional · Pintura UV</div>
     <h1>LINHA UV 2 · MADEIRADO</h1>
-    <p>Como ligar, conferir e configurar a linha.</p>
+    <p>Como ligar e configurar a linha e preparar a peça.</p>
     <div class="badge"><b>SETOR</b><span>Pintura · UV</span></div>
   </header>
   <div class="body">
     <div>
       <div class="sec-title">Faça nessa ordem</div>
-      <div class="steps">
+      <div class="steps s6">
         <div class="step"><div class="n">1</div><div class="ic"><svg><use href="#i-power"/></svg></div><b>Ligar a linha</b><span>Chave geral e botão do comando</span></div>
         <div class="step"><div class="n">2</div><div class="ic"><svg><use href="#i-belt"/></svg></div><b>Conferir as lixas</b><span>Grão certo e desgaste (passar a mão)</span></div>
         <div class="step"><div class="n">3</div><div class="ic"><svg><use href="#i-lever"/></svg></div><b>Conferir as alavancas</b><span>Posição para madeirado</span></div>
         <div class="step"><div class="n">4</div><div class="ic"><svg><use href="#i-panel"/></svg></div><b>Configurar os painéis</b><span>Patinho, lixadeira e fornos</span></div>
-        <div class="step hot"><div class="n">5</div><div class="ic"><svg><use href="#i-line"/></svg></div><b>Tudo em linha</b><span>Todas as chaves <u>para a direita</u></span></div>
+        <div class="step"><div class="n">5</div><div class="ic"><svg><use href="#i-line"/></svg></div><b>Tudo em linha</b><span>Todas as chaves <u>para a direita</u></span></div>
+        <div class="step"><div class="n">6</div><div class="ic"><svg><use href="#i-piece"/></svg></div><b>Preparar a peça</b><span>Bipar, lixar com a orbital e bater o ar</span></div>
       </div>
     </div>
     <div class="so-md">
@@ -216,18 +221,11 @@
     <div>
       <div class="sec-title">1 · Ligar a linha <small>· começa pela ponta final da máquina</small></div>
       <div class="g4">
-        <div class="ph"><img class="fix" src="img/ligar_painel_final.jpg" style="height:400px;object-position:center 60%"><div class="pn">1</div><div class="cap">Painel na ponta final · começa por aqui</div></div>
-        <div class="ph"><img class="fix" src="img/ligar_a.jpg" style="height:400px;object-position:center 45%"><div class="pn">2</div><div class="cap">Chave geral ligada</div></div>
-        <div class="ph"><img class="fix" src="img/ligar_botao.jpg" style="height:400px;object-position:75% center"><div class="mark" style="left:71%;top:65%;width:19%;height:7.5%"><i>I</i></div><div class="pn">3</div><div class="cap green">Botão I · ligar o comando</div></div>
-        <div class="ph"><img class="fix" src="img/ligar_b.jpg" style="height:400px;object-position:center 55%"><div class="pn">4</div><div class="cap green">Seletor em LINHA · para a direita</div></div>
+        <div class="ph"><img class="fix" src="img/ligar_painel_final.jpg" style="height:500px;object-position:center 60%"><div class="pn">1</div><div class="cap">Painel na ponta final · começa por aqui</div></div>
+        <div class="ph"><img class="fix" src="img/ligar_a.jpg" style="height:500px;object-position:center 45%"><div class="pn">2</div><div class="cap">Chave geral ligada</div></div>
+        <div class="ph"><img class="fix" src="img/ligar_botao.jpg" style="height:500px;object-position:75% center"><div class="mark" style="left:71%;top:65%;width:19%;height:7.5%"><i>I</i></div><div class="pn">3</div><div class="cap green">Botão I · ligar o comando</div></div>
+        <div class="ph"><img class="fix" src="img/ligar_b.jpg" style="height:500px;object-position:center 55%"><div class="pn">4</div><div class="cap green">Seletor em LINHA · para a direita</div></div>
       </div>
-    <div class="alert" style="grid-template-columns:1fr;margin-top:12px">
-      <div>
-        <h3>⚠ IMPORTANTE: todas as chaves da linha para a DIREITA</h3>
-        <p>O seletor individual/linha de <b>todos os painéis</b> tem que estar virado <b>para a direita (em linha)</b>.</p>
-        <p>Se alguma chave ficar para a esquerda, aquele trecho para sozinho e <b>as peças empacam em um lugar só</b>.</p>
-      </div>
-    </div>
     </div>
   </div>
   <div class="cont"><span>Linha UV 2 · Madeirado</span><span>Continua: <b>lixas e alavancas →</b></span></div>
@@ -379,8 +377,36 @@
     </div>
     <div class="rule" style="grid-template-columns:1fr"><div class="warn"><b>Gramatura conforme o clima ambiente.</b> Ajustar conforme o clima do dia (temperatura e umidade). Os números da tabela são a referência.</div></div>
   </div>
+  <div class="cont"><span>Linha UV 2 · Madeirado</span><span>Continua: <b>preparar a peça →</b></span></div>
+</section>
+
+<!-- PÁGINA 6 -->
+<section class="page">
+  <header class="hdr slim"><div><div class="eyebrow">Linha UV 2</div><h1>6 · PREPARAR A PEÇA</h1></div><span class="selo">SÓ MADEIRADO</span></header>
+  <div class="body" style="justify-content:space-evenly">
+    <div class="bip"><i>1</i><div><h3>BIPAR A PEÇA ANTES DE LIXAR</h3><p>Depois de bipar, <b>colocar a etiqueta do outro lado</b>, para a lixa não estragar.</p></div></div>
+    <div>
+      <div class="g3">
+        <div class="ph"><img class="fix" src="img/orbital_uso.jpg" alt="Lixando a peça com a orbital" style="object-position:center 72%"><div class="pn">2</div><div class="cap green">Passar a orbital na peça</div></div>
+        <div class="ph"><img class="fix" src="img/orbital_lixa.jpg" alt="Lixa da orbital" style="object-position:center 62%"><div class="pn">2</div><div class="cap">Conferir o grão da lixa</div></div>
+        <div class="ph"><img class="fix" src="img/pistola_ar.jpg" alt="Pistola de ar" style="object-position:center 60%"><div class="pn">3</div><div class="cap green">Bater a pistola de ar</div></div>
+      </div>
+    </div>
+    <div>
+      <div class="sec-title">2 · Qual lixa usar na orbital</div>
+      <div class="g3">
+        <div class="sx-card"><div class="sx-head"><b>PEÇA CRUA</b></div><div class="g main"><small>LIXA</small><strong>100</strong></div></div>
+        <div class="sx-card"><div class="sx-head"><b>PEÇA COM GEL</b><span>Retrabalho</span></div><div class="g main"><small>LIXA</small><strong>220</strong></div></div>
+        <div class="sx-card"><div class="sx-head"><b>REMENDO OU BATIDA</b></div><div class="g main"><small>LIXAS</small><strong>100 → 220</strong></div></div>
+      </div>
+    </div>
+    <div class="rule">
+      <div class="r-main"><b>3 · Pistola de ar.</b> Bater o ar na peça depois de lixar, antes de ir para a linha.</div>
+      <div class="warn"><b>Remendo, batida ou imperfeição:</b> depois do ar, a peça <b>pula o grupo de lixa 1</b>.</div>
+    </div>
+  </div>
   <footer class="foot">
-    <b>Lixas conferidas, painéis regulados e tudo em linha?<br>FEITO! PODE RODAR O MADEIRADO.</b>
+    <b>Linha configurada, peça bipada, lixada e limpa?<br>FEITO! PODE RODAR O MADEIRADO.</b>
     <small>Algo fora do padrão?<br>Pare e avise o líder.</small>
   </footer>
 </section>
