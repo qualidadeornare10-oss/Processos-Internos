@@ -44,7 +44,8 @@
   .lbl.sel { background: var(--navy); color: #fff; border-color: var(--yellow); font-size: 12px; padding: 4px 9px 4px 7px; }
   .lbl.res { color: var(--muted); }
 
-  aside { width: 340px; background: #fff; border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  aside { width: 340px; background: #fff; border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0;
+          overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
   .detail { padding: 16px; border-bottom: 1px solid var(--line); }
   .detail .empty { color: var(--muted); font-size: 14px; line-height: 1.45; }
   .detail .tag { display: inline-block; background: var(--yellow); color: var(--navy); font-size: 10px; font-weight: 900; letter-spacing: 1px;
@@ -53,11 +54,11 @@
   .detail .status { font-size: 13px; font-weight: 800; margin-bottom: 10px; }
   .detail p { font-size: 14px; color: var(--muted); line-height: 1.45; }
   .detail ul { margin: 10px 0 0 18px; font-size: 13px; color: var(--ink); line-height: 1.6; }
-  .detail .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .detail .btns { display: flex; gap: 8px; flex-wrap: wrap; margin: 2px 0 12px; }
   .detail .btns a { text-decoration: none; background: var(--navy); color: var(--yellow); font-weight: 800; font-size: 14px; padding: 9px 14px; border-radius: 9px; }
   .detail .btns a.sec { background: #F3F4F6; color: var(--navy); }
   .detail .todo { margin-top: 12px; background: #FFFBEB; border: 1px solid #FDE68A; color: #92400E; font-size: 13px; padding: 8px 10px; border-radius: 8px; }
-  .list { overflow-y: auto; flex: 1; padding: 10px 8px 16px; }
+  .list { flex: none; padding: 10px 8px 16px; }   /* o painel inteiro rola (detalhe + lista) */
   .list h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); padding: 6px 8px; }
   .list button { width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; background: none; border: 0; border-radius: 8px;
                  padding: 8px; font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; }
@@ -783,13 +784,14 @@ function select(id, fly) {
     <span class="tag">${s.tipo}</span>
     <h2>${s.nome}</h2>
     <div class="status" style="color:${stTxt[1]}">● ${stTxt[0]}</div>
-    <p>${s.desc}</p>
-    ${s.maquinas.length ? '<ul>' + s.maquinas.map(m => `<li>${m}</li>`).join('') + '</ul>' : ''}
-    <div class="btns">
+    ${s.processo || s.extra ? `<div class="btns">
       ${s.processo ? `<a href="${s.processo}">Ver processo ›</a>` : ''}
       ${(s.extra || []).map(([t, h]) => `<a class="sec" href="${h}">${t} ›</a>`).join('')}
-    </div>
+    </div>` : ''}
+    <p>${s.desc}</p>
+    ${s.maquinas.length ? '<ul>' + s.maquinas.map(m => `<li>${m}</li>`).join('') + '</ul>' : ''}
     ${st === 'pend' ? '<div class="todo">Ainda não tem página de processo. Quando ela existir, é só colocar o link em <b>processo</b> na lista de setores.</div>' : ''}`;
+  detail.parentElement.scrollTo({ top: 0, behavior: 'smooth' });
   if (fly) {
     const dist = Math.max(o.r.w, o.r.d) * 1.1 + 8;
     flyTo(new THREE.Vector3(o.r.cx, 0.5, o.r.cz), new THREE.Vector3(o.r.cx + dist * .55, dist * .75, o.r.cz + dist * .7));
