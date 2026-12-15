@@ -43,6 +43,10 @@
   .lbl:hover { background: #fff; }
   .lbl.sel { background: var(--navy); color: #fff; border-color: var(--yellow); font-size: 12px; padding: 4px 9px 4px 7px; }
   .lbl.res { color: var(--muted); }
+  /* Só a bolinha de status (botão "Nomes" desligado) */
+  .lbl.so-ponto { padding: 3px; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+  .lbl.so-ponto .nm { display: none; }
+  .lbl.so-ponto .dot { width: 12px; height: 12px; margin: 0; display: block; }
 
   aside { width: 340px; background: #fff; border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0;
           overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
@@ -594,7 +598,8 @@ SETORES.forEach(s => {
   // Etiqueta
   const el = document.createElement('div');
   el.className = 'lbl' + (s.reservado ? ' res' : '');
-  el.innerHTML = `<i class="dot" style="background:#${COR[st].toString(16).padStart(6, '0')}"></i>${s.nome}`;
+  el.innerHTML = `<i class="dot" style="background:#${COR[st].toString(16).padStart(6, '0')}"></i><span class="nm">${s.nome}</span>`;
+  el.title = s.nome;
   el.addEventListener('click', e => { e.stopPropagation(); select(s.id, true); });
   const lbl = new CSS2DObject(el); lbl.position.set(r.cx, s.reservado ? 0.6 : 3.4, r.cz); scene.add(lbl);
   setorObj[s.id] = { s, r, g, pad, padMat, edge, el, lbl };
@@ -812,11 +817,15 @@ document.getElementById('bPlan').onclick = e => {
   const on = e.currentTarget.classList.toggle('on');
   floorMat.map = on ? tex : null; floorMat.color.set(on ? 0xffffff : 0xF1F5F9); floorMat.needsUpdate = true;
 };
-// Nomes: no celular começam desligados; o setor selecionado sempre mostra o nome
-let nomesOn = !MOBILE;
+// Nomes começam desligados (só a bolinha do status); o botão "Nomes" liga todos
+let nomesOn = false;
 const bLbl = document.getElementById('bLbl');
 bLbl.classList.toggle('on', nomesOn);
-function atualizaNomes() { Object.values(setorObj).forEach(o => o.lbl.visible = nomesOn || o.s.id === selId); pedirDesenho(); }
+// Nomes desligados: cada setor mostra só a bolinha do status; o selecionado mostra o nome
+function atualizaNomes() {
+  Object.values(setorObj).forEach(o => o.el.classList.toggle('so-ponto', !nomesOn && o.s.id !== selId));
+  pedirDesenho();
+}
 bLbl.onclick = () => { nomesOn = bLbl.classList.toggle('on'); atualizaNomes(); };
 atualizaNomes();
 
