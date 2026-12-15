@@ -36,10 +36,13 @@
   .hint { position: absolute; right: 12px; bottom: 12px; font-size: 11px; color: var(--muted); background: rgba(255,255,255,.85);
           padding: 4px 8px; border-radius: 6px; z-index: 5; }
 
-  .lbl { pointer-events: auto; cursor: pointer; background: rgba(17,24,39,.88); color: #fff; font-size: 12px; font-weight: 800; padding: 4px 9px 4px 7px;
-         border-radius: 999px; white-space: nowrap; border: 2px solid transparent; transition: transform .12s; user-select: none; }
-  .lbl:hover, .lbl.sel { transform: scale(1.08); border-color: var(--yellow); }
-  .lbl.res { background: rgba(100,116,139,.85); }
+  .lbl { pointer-events: auto; cursor: pointer; background: rgba(255,255,255,.82); color: var(--navy); font-size: 10.5px; font-weight: 700; padding: 2px 7px 2px 5px;
+         border-radius: 999px; white-space: nowrap; border: 1px solid rgba(17,24,39,.12); transition: transform .12s; user-select: none;
+         box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .lbl .dot { width: 7px; height: 7px; margin-right: 4px; vertical-align: 0; }
+  .lbl:hover { background: #fff; }
+  .lbl.sel { background: var(--navy); color: #fff; border-color: var(--yellow); font-size: 12px; padding: 4px 9px 4px 7px; }
+  .lbl.res { color: var(--muted); }
 
   aside { width: 340px; background: #fff; border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
   .detail { padding: 16px; border-bottom: 1px solid var(--line); }
@@ -126,6 +129,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // Celular / tablet: chão mais leve, sombra simples e resolução limitada
 const MOBILE = matchMedia('(pointer: coarse)').matches || innerWidth < 820;
 
+// Pede um novo desenho da cena (ela só redesenha quando algo muda)
+let sujo = true;
+function pedirDesenho() { sujo = true; }
+
 // Junta as peças paradas de um grupo em uma malha por material (menos desenhos por quadro)
 function fundir(root, pular = () => false) {
   root.updateMatrixWorld(true);
@@ -207,6 +214,11 @@ const W = PW / PX, D = PH / PX;
 const mx = px => (px - X0) / PX - W / 2;
 const mz = py => (py - Y0) / PX - D / 2;
 const COR = { ok: 0x16A34A, pend: 0xF59E0B, res: 0x94A3B8 };
+// Cores das bases no chão: mais vivas que as da legenda para destacar sobre a planta
+const COR_BASE = { ok: 0x22E06B, pend: 0xFF8A00, res: 0x7C8BA1 };
+const OP = { base: .34, hover: .5, sel: .62 };
+const bordaMat = {};
+Object.keys(COR_BASE).forEach(k => bordaMat[k] = new THREE.MeshBasicMaterial({ color: COR_BASE[k] }));
 const statusDe = s => s.reservado ? 'res' : (s.processo ? 'ok' : 'pend');
 
 /* ---------- KPIs ---------- */
@@ -543,8 +555,6 @@ const TRILHOS = [[114,432,131,528,'c'],[114,646,131,1490,'c'],[130,1406,146,1487
   wall(mx(1045), z2, x2, z2);
   box(mx(1045) - mx(985), 0.4, 0.15, rodape, (mx(985) + mx(1045)) / 2, HW - 0.4, z2, scene);   // verga da porta
   // placa
-  const el = document.createElement('div'); el.className = 'lbl res'; el.textContent = 'Sala de Secagem · 103,6 m²';
-  const lb = new CSS2DObject(el); lb.position.set((x1 + x2) / 2, HW + 0.6, (z1 + z2) / 2); scene.add(lb);
   // carros de secagem: estrutura com prateleiras cheias de peças
   const rack = (cx, cz, w, d, rot) => {
     const g = new THREE.Group(); g.position.set(cx, 0, cz); g.rotation.y = rot; scene.add(g);
@@ -568,11 +578,15 @@ SETORES.forEach(s => {
   const g = new THREE.Group(); scene.add(g);
   MODELOS[s.modelo]?.(g, r);
   // Base colorida pelo status
-  const padMat = new THREE.MeshBasicMaterial({ color: COR[st], transparent: true, opacity: .16, depthWrite: false });
+  const padMat = new THREE.MeshBasicMaterial({ color: COR_BASE[st], transparent: true, opacity: OP.base, depthWrite: false });
   const pad = new THREE.Mesh(new THREE.PlaneGeometry(r.w + 0.8, r.d + 0.8), padMat);
   pad.rotation.x = -Math.PI / 2; pad.position.set(r.cx, 0.03, r.cz); scene.add(pad);
-  const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(r.w + 0.8, r.d + 0.8)), new THREE.LineBasicMaterial({ color: COR[st] }));
-  edge.rotation.x = -Math.PI / 2; edge.position.set(r.cx, 0.04, r.cz); scene.add(edge);
+  // Borda cheia de 25 cm em volta da base
+  const hw = (r.w + 0.8) / 2, hd = (r.d + 0.8) / 2, b = 0.25;
+  const forma = new THREE.Shape([[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([a, c]) => new THREE.Vector2(a, c)));
+  forma.holes.push(new THREE.Path([[-hw + b, -hd + b], [-hw + b, hd - b], [hw - b, hd - b], [hw - b, -hd + b]].map(([a, c]) => new THREE.Vector2(a, c))));
+  const edge = new THREE.Mesh(new THREE.ShapeGeometry(forma), bordaMat[st]);
+  edge.rotation.x = -Math.PI / 2; edge.position.set(r.cx, 0.045, r.cz); scene.add(edge);
   // Área de clique
   const hit = new THREE.Mesh(new THREE.BoxGeometry(r.w + 0.8, 3.5, r.d + 0.8), hitMat);
   hit.position.set(r.cx, 1.75, r.cz); hit.userData.id = s.id; scene.add(hit); hitMeshes.push(hit);
@@ -581,7 +595,7 @@ SETORES.forEach(s => {
   el.className = 'lbl' + (s.reservado ? ' res' : '');
   el.innerHTML = `<i class="dot" style="background:#${COR[st].toString(16).padStart(6, '0')}"></i>${s.nome}`;
   el.addEventListener('click', e => { e.stopPropagation(); select(s.id, true); });
-  const lbl = new CSS2DObject(el); lbl.position.set(r.cx, s.reservado ? 1 : 4.6, r.cz); scene.add(lbl);
+  const lbl = new CSS2DObject(el); lbl.position.set(r.cx, s.reservado ? 0.6 : 3.4, r.cz); scene.add(lbl);
   setorObj[s.id] = { s, r, g, pad, padMat, edge, el, lbl };
 });
 
@@ -757,9 +771,10 @@ function select(id, fly) {
   selId = id;
   Object.values(setorObj).forEach(o => {
     const on = o.s.id === id;
-    o.padMat.opacity = on ? .42 : .16;
+    o.padMat.opacity = on ? OP.sel : OP.base;
     o.el.classList.toggle('sel', on);
   });
+  atualizaNomes();
   list.querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.id === id));
   const o = setorObj[id]; if (!o) return;
   const s = o.s, st = statusDe(s);
@@ -795,10 +810,13 @@ document.getElementById('bPlan').onclick = e => {
   const on = e.currentTarget.classList.toggle('on');
   floorMat.map = on ? tex : null; floorMat.color.set(on ? 0xffffff : 0xF1F5F9); floorMat.needsUpdate = true;
 };
-document.getElementById('bLbl').onclick = e => {
-  const on = e.currentTarget.classList.toggle('on');
-  Object.values(setorObj).forEach(o => o.lbl.visible = on);
-};
+// Nomes: no celular começam desligados; o setor selecionado sempre mostra o nome
+let nomesOn = !MOBILE;
+const bLbl = document.getElementById('bLbl');
+bLbl.classList.toggle('on', nomesOn);
+function atualizaNomes() { Object.values(setorObj).forEach(o => o.lbl.visible = nomesOn || o.s.id === selId); pedirDesenho(); }
+bLbl.onclick = () => { nomesOn = bLbl.classList.toggle('on'); atualizaNomes(); };
+atualizaNomes();
 
 /* ---------- Clique e hover no 3D ---------- */
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
@@ -818,8 +836,8 @@ renderer.domElement.addEventListener('pointermove', e => {
   if (e.pointerType !== 'mouse') return;
   const id = pick(e);
   if (id !== hoverId) {
-    if (hoverId && hoverId !== selId) setorObj[hoverId].padMat.opacity = .16;
-    if (id && id !== selId) setorObj[id].padMat.opacity = .3;
+    if (hoverId && hoverId !== selId) setorObj[hoverId].padMat.opacity = OP.base;
+    if (id && id !== selId) setorObj[id].padMat.opacity = OP.hover;
     hoverId = id; renderer.domElement.style.cursor = id ? 'pointer' : '';
   }
 });
@@ -833,8 +851,6 @@ function resize() {
 }
 if (location.search.includes('debug')) window.__renderer = renderer;   // ?debug: renderer.info no console
 // Desenha só quando algo muda: câmera, seleção, movimento ligado. Parado, não gasta bateria.
-let sujo = true;
-function pedirDesenho() { sujo = true; }
 controls.addEventListener('change', pedirDesenho);
 document.addEventListener('click', pedirDesenho);
 renderer.domElement.addEventListener('pointermove', pedirDesenho);
