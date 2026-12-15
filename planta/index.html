@@ -33,6 +33,12 @@
   .legend { position: absolute; left: 12px; bottom: 12px; background: rgba(255,255,255,.94); border: 1px solid var(--line); border-radius: 10px;
             padding: 8px 12px; font-size: 12px; display: flex; gap: 14px; z-index: 5; }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  .mira { position: absolute; right: 12px; bottom: 44px; z-index: 6; width: 46px; height: 46px; border-radius: 50%; border: 0; cursor: pointer;
+          background: var(--navy); color: var(--yellow); display: grid; place-items: center; box-shadow: 0 3px 10px rgba(0,0,0,.25);
+          -webkit-tap-highlight-color: transparent; transition: transform .12s; }
+  .mira:active { transform: scale(.92); }
+  .mira:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+  @media (max-width: 820px) { .mira { bottom: 56px; } }
   .hint { position: absolute; right: 12px; bottom: 12px; font-size: 11px; color: var(--muted); background: rgba(255,255,255,.85);
           padding: 4px 8px; border-radius: 6px; z-index: 5; }
 
@@ -104,8 +110,6 @@
 <div class="app">
   <div id="view">
     <div class="tools">
-      <button id="bReset">Visão geral</button>
-      <button id="bTop">Vista de cima</button>
       <button id="bPlan" class="on">Planta no chão</button>
       <button id="bLbl" class="on">Nomes</button>
       <button id="bMov" class="on">Movimento</button>
@@ -115,6 +119,12 @@
       <span><i class="dot" style="background:var(--pend)"></i>Pendente</span>
       <span><i class="dot" style="background:var(--res)"></i>Reservado</span>
     </div>
+    <button class="mira" id="bMira" title="Recentralizar" aria-label="Recentralizar a visão">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" fill="currentColor"/>
+        <path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
+      </svg>
+    </button>
     <div class="hint">Arraste para girar · roda/pinça para zoom · clique num setor</div>
   </div>
   <aside>
@@ -247,6 +257,7 @@ const labelRenderer = new CSS2DRenderer();
 labelRenderer.domElement.style.position = 'absolute';
 labelRenderer.domElement.style.inset = '0';
 labelRenderer.domElement.style.pointerEvents = 'none';
+labelRenderer.domElement.style.zIndex = '1';   // abaixo dos botões, da legenda e da mira
 view.appendChild(labelRenderer.domElement);
 
 const scene = new THREE.Scene();
@@ -809,10 +820,8 @@ function flyTo(target, pos, ms = 900) {
   anim = { t0: performance.now(), ms, fromT: controls.target.clone(), toT: target, fromP: camera.position.clone(), toP: pos };
 }
 const HOME = () => flyTo(new THREE.Vector3(0, 0, 2), new THREE.Vector3(34, 52, 52));
-const TOP = () => flyTo(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 82, 0.1));
 camera.position.set(34, 52, 52); controls.target.set(0, 0, 2);
-document.getElementById('bReset').onclick = HOME;
-document.getElementById('bTop').onclick = TOP;
+document.getElementById('bMira').onclick = HOME;   // mira: volta para a visão geral (a seleção continua)
 document.getElementById('bPlan').onclick = e => {
   const on = e.currentTarget.classList.toggle('on');
   floorMat.map = on ? tex : null; floorMat.color.set(on ? 0xffffff : 0xF1F5F9); floorMat.needsUpdate = true;
