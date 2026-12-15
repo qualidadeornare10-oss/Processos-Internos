@@ -499,13 +499,47 @@ function uvLine(g, r, parts) {
 }
 
 /* ---------- Piso, paredes e pilares ---------- */
-const tex = new THREE.TextureLoader().load(MOBILE ? 'planta-pintura-m.jpg' : 'planta-pintura.jpg', () => { sun.shadow.needsUpdate = true; pedirDesenho(); });
-tex.colorSpace = THREE.SRGBColorSpace;
-tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-const floorMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 1 });
+/* Chão de concreto: a imagem da planta vira só as linhas suaves sobre o concreto.
+   Dentro do galpão: concreto com leve textura; fora: asfalto; corredores com faixas amarelas. */
+const CONCRETO = [150, 154, 158], ASFALTO = [88, 94, 102], LINHA = 0.42;   // LINHA: força das linhas da planta
+const GALPAO = [[100, 138, 1370, 2092], [1370, 1295, 1578, 1515]];            // retângulos do galpão (px da planta)
+const FAIXAS = [                                                               // faixas amarelas: [x1, y1, x2, y2]
+  [240, 510, 1365, 510], [240, 575, 1365, 575],          // corredor de cima
+  [925, 1405, 1365, 1405], [925, 1462, 1365, 1462],      // corredor do meio
+  [240, 1845, 1365, 1845], [240, 1905, 1365, 1905],      // corredor de baixo
+];
+function pintaChao(img, comLinhas) {
+  const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+  const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0);
+  const s = img.width / PW;                                  // px da textura por px da planta
+  const id = cx.getImageData(0, 0, cv.width, cv.height), p = id.data, w = cv.width;
+  const dentro = (x, y) => { const px = x / s + X0, py = y / s + Y0; return GALPAO.some(([a, b, c, d]) => px >= a && px <= c && py >= b && py <= d); };
+  for (let i = 0, n = 0; i < p.length; i += 4, n++) {
+    const x = n % w, y = (n / w) | 0;
+    const base = dentro(x, y) ? CONCRETO : ASFALTO;
+    const tinta = comLinhas ? 1 - (p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11) / 255 : 0;   // 0 = branco, 1 = preto
+    const k = 1 - tinta * LINHA;
+    const ruido = ((Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1) * 7;          // textura de concreto
+    p[i] = base[0] * k + ruido; p[i + 1] = base[1] * k + ruido; p[i + 2] = base[2] * k + ruido;
+  }
+  cx.putImageData(id, 0, 0);
+  // faixas amarelas de demarcação (10 cm)
+  cx.strokeStyle = '#F2C230'; cx.lineWidth = Math.max(2, 0.1 * PX * s); cx.lineCap = 'butt';
+  FAIXAS.forEach(([a, b, c, d]) => { cx.beginPath(); cx.moveTo((a - X0) * s, (b - Y0) * s); cx.lineTo((c - X0) * s, (d - Y0) * s); cx.stroke(); });
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+let tex = null, texLisa = null, planOn = true;
+const floorMat = new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(...CONCRETO.map(v => v / 255), THREE.SRGBColorSpace), roughness: .92 });
+new THREE.ImageLoader().load(MOBILE ? 'planta-pintura-m.jpg' : 'planta-pintura.jpg', img => {
+  tex = pintaChao(img, true); texLisa = pintaChao(img, false);
+  floorMat.color.set(0xffffff); floorMat.map = planOn ? tex : texLisa; floorMat.needsUpdate = true;
+  sun.shadow.needsUpdate = true; pedirDesenho();
+});
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), floorMat);
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0xCBD5E1, roughness: 1 }));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(...ASFALTO.map(v => v / 255), THREE.SRGBColorSpace), roughness: 1 }));
 ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; ground.receiveShadow = true; scene.add(ground);
 
 // Contorno do galpão (paredes baixas para não esconder as máquinas)
@@ -824,7 +858,8 @@ camera.position.set(34, 52, 52); controls.target.set(0, 0, 2);
 document.getElementById('bMira').onclick = HOME;   // mira: volta para a visão geral (a seleção continua)
 document.getElementById('bPlan').onclick = e => {
   const on = e.currentTarget.classList.toggle('on');
-  floorMat.map = on ? tex : null; floorMat.color.set(on ? 0xffffff : 0xF1F5F9); floorMat.needsUpdate = true;
+  planOn = on;
+  if (tex) { floorMat.map = on ? tex : texLisa; floorMat.needsUpdate = true; }
 };
 // Nomes começam desligados (só a bolinha do status); o botão "Nomes" liga todos
 let nomesOn = false;
