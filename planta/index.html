@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=0.85">
 <title>Ornare · Planta 3D da Pintura</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -843,7 +843,8 @@ function select(id, fly) {
     ${st === 'pend' ? '<div class="todo">Ainda não tem página de processo. Quando ela existir, é só colocar o link em <b>processo</b> na lista de setores.</div>' : ''}`;
   detail.parentElement.scrollTo({ top: 0, behavior: 'smooth' });
   if (fly) {
-    const dist = Math.max(o.r.w, o.r.d) * 1.1 + 8;
+    // distância da câmera: a máquina fica no centro, com bastante da fábrica em volta
+    const dist = Math.min(62, Math.max(24, Math.max(o.r.w, o.r.d) * 0.9 + 20));
     flyTo(new THREE.Vector3(o.r.cx, 0.5, o.r.cz), new THREE.Vector3(o.r.cx + dist * .55, dist * .75, o.r.cz + dist * .7));
   }
 }
