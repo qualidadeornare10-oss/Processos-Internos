@@ -121,6 +121,30 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+// Celular / tablet: chão mais leve, sombra simples e resolução limitada
+const MOBILE = matchMedia('(pointer: coarse)').matches || innerWidth < 820;
+
+// Junta as peças paradas de um grupo em uma malha por material (menos desenhos por quadro)
+function fundir(root, pular = () => false) {
+  root.updateMatrixWorld(true);
+  const inv = root.matrixWorld.clone().invert(), porMat = new Map(), remover = [];
+  root.traverse(o => {
+    if (!o.isMesh || o.isInstancedMesh || pular(o)) return;
+    const g = o.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+    if (!porMat.has(o.material)) porMat.set(o.material, []);
+    porMat.get(o.material).push({ g, sombra: o.castShadow });
+    remover.push(o);
+  });
+  remover.forEach(o => { o.parent.remove(o); o.geometry.dispose(); });
+  porMat.forEach((lista, mat) => {
+    const m = new THREE.Mesh(mergeGeometries(lista.map(x => x.g)), mat);
+    lista.forEach(x => x.g.dispose());
+    m.castShadow = !mat.transparent && lista.some(x => x.sombra); m.receiveShadow = true;
+    root.add(m);
+  });
+}
 
 /* =====================================================================
    SETORES — edite aqui.
@@ -198,9 +222,9 @@ document.getElementById('kBar').style.width = pct + '%';
 /* ---------- Cena ---------- */
 const view = document.getElementById('view');
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, MOBILE ? 1.5 : 2));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = MOBILE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 view.appendChild(renderer.domElement);
 const labelRenderer = new CSS2DRenderer();
 labelRenderer.domElement.style.position = 'absolute';
@@ -222,7 +246,8 @@ scene.add(new THREE.HemisphereLight(0xffffff, 0x9aa4b2, 1.6));
 const sun = new THREE.DirectionalLight(0xffffff, 1.6);
 sun.position.set(25, 45, 18);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.setScalar(MOBILE ? 1024 : 2048);
+sun.shadow.autoUpdate = false;   // a cena parada não muda; a sombra é recalculada só quando precisa
 Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 120 });
 scene.add(sun);
 
@@ -446,7 +471,7 @@ function uvLine(g, r, parts) {
 }
 
 /* ---------- Piso, paredes e pilares ---------- */
-const tex = new THREE.TextureLoader().load('planta-pintura.jpg');
+const tex = new THREE.TextureLoader().load(MOBILE ? 'planta-pintura-m.jpg' : 'planta-pintura.jpg', () => { sun.shadow.needsUpdate = true; pedirDesenho(); });
 tex.colorSpace = THREE.SRGBColorSpace;
 tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
 const floorMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 1 });
@@ -601,6 +626,7 @@ function cart() {
   box(1.2, 0.05, 0.05, M.dark, 0, 1.08, -1.03, g);
   const mat = rnd(PANEL), n = 8 + Math.floor(Math.random() * 10);
   for (let i = 0; i < n; i++) box(1.1, 0.045, 1.9, Math.random() < .85 ? mat : rnd(PANEL), (Math.random() - .5) * 0.04, 0.3 + i * 0.05, (Math.random() - .5) * 0.04, g);
+  fundir(g);
   return g;
 }
 
@@ -708,6 +734,14 @@ fluxo([mx(305), 0.9, mz(250)], [mx(905), 0.9, mz(250)], 7, 0.4, 1.4, 1.6);
 fluxo([mx(355), 0.9, mz(505)], [mx(355), 0.9, mz(1710)], 8, 0.45, 1.6, 1.4);
 fluxo([mx(1167), 0.9, mz(1488)], [mx(1167), 0.9, mz(1795)], 3, 0.35, 1.4, 1.2);
 
+/* ---------- Junta tudo o que fica parado (máquinas, trilhos, paredes, pilares) ---------- */
+{
+  const manter = new Set([floor, ground, ...hitMeshes, ...Object.values(setorObj).map(o => o.pad)]);
+  scene.remove(life);
+  fundir(scene, o => manter.has(o));
+  scene.add(life);
+}
+
 /* ---------- Lista lateral ---------- */
 const list = document.getElementById('list');
 list.innerHTML = '<h3>Setores</h3>' + SETORES.map(s => {
@@ -795,24 +829,42 @@ function resize() {
   const w = view.clientWidth, h = view.clientHeight;
   renderer.setSize(w, h); labelRenderer.setSize(w, h);
   camera.aspect = w / h; camera.updateProjectionMatrix();
+  pedirDesenho();
 }
+if (location.search.includes('debug')) window.__renderer = renderer;   // ?debug: renderer.info no console
+// Desenha só quando algo muda: câmera, seleção, movimento ligado. Parado, não gasta bateria.
+let sujo = true;
+function pedirDesenho() { sujo = true; }
+controls.addEventListener('change', pedirDesenho);
+document.addEventListener('click', pedirDesenho);
+renderer.domElement.addEventListener('pointermove', pedirDesenho);
 new ResizeObserver(resize).observe(view); resize();
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const clock = new THREE.Clock();
-let clockT = 0, movendo = true;
+let clockT = 0, movendo = true, quadro = 0;
 document.getElementById('bMov').onclick = e => {
   movendo = e.currentTarget.classList.toggle('on');
+  sun.shadow.needsUpdate = true;
 };
+sun.shadow.needsUpdate = true;
 renderer.setAnimationLoop(now => {
   const dt = Math.min(clock.getDelta(), 0.1);
-  if (movendo) { clockT += dt; vida.forEach(f => f(dt)); }
+  quadro++;
+  if (movendo) {
+    clockT += dt; vida.forEach(f => f(dt)); sujo = true;
+    // sombra das pessoas e carrinhos: todo quadro no computador, a cada 3 no celular
+    if (!MOBILE || quadro % 3 === 0) sun.shadow.needsUpdate = true;
+  }
   if (anim) {
     const k = Math.min(1, (now - anim.t0) / anim.ms), e = ease(k);
     controls.target.lerpVectors(anim.fromT, anim.toT, e);
     camera.position.lerpVectors(anim.fromP, anim.toP, e);
     if (k >= 1) anim = null;
+    sujo = true;
   }
   controls.update();
+  if (!sujo) return;
+  sujo = false;
   renderer.render(scene, camera);
   labelRenderer.render(scene, camera);
 });
