@@ -68,6 +68,31 @@
   .detail .btns a { text-decoration: none; background: var(--navy); color: var(--yellow); font-weight: 800; font-size: 14px; padding: 9px 14px; border-radius: 9px; }
   .detail .btns a.sec { background: #F3F4F6; color: var(--navy); }
   .detail .todo { margin-top: 12px; background: #FFFBEB; border: 1px solid #FDE68A; color: #92400E; font-size: 13px; padding: 8px 10px; border-radius: 8px; }
+  /* Buy Off (dados do apontamento) */
+  .bo { padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .bo h3, .boSet h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .bo h3 .per, .boSet h4 .per { margin-left: auto; display: flex; gap: 4px; }
+  .per button { border: 1px solid var(--line); background: #fff; color: var(--navy); font: inherit; font-size: 11px; font-weight: 800;
+                padding: 3px 8px; border-radius: 6px; cursor: pointer; text-transform: none; letter-spacing: 0; }
+  .per button.on { background: var(--navy); color: var(--yellow); border-color: var(--navy); }
+  .bo p { font-size: 13px; color: var(--muted); line-height: 1.45; margin-top: 6px; }
+  .bo form { display: flex; gap: 6px; margin-top: 8px; }
+  .bo input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 14px; }
+  .bo .ent { border: 0; background: var(--navy); color: var(--yellow); font: inherit; font-size: 14px; font-weight: 800; padding: 8px 14px; border-radius: 8px; cursor: pointer; }
+  .bo .erro { color: #B91C1C; font-weight: 700; }
+  .bo .acoes { display: flex; gap: 12px; margin-top: 8px; font-size: 12px; }
+  .bo .acoes button { border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 0; }
+  .nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+  .nums div { background: #F3F4F6; border-radius: 8px; padding: 6px 8px; }
+  .nums b { display: block; font-size: 17px; font-weight: 900; color: var(--navy); }
+  .nums span { font-size: 10px; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); font-weight: 800; }
+  .nums .alto b { color: #B91C1C; }
+  .boSet { margin: 0 0 12px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; }
+  .boSet .defs { margin-top: 8px; font-size: 12px; }
+  .boSet .defs div { display: grid; grid-template-columns: 40px 1fr auto; gap: 6px; align-items: center; padding: 2px 0; }
+  .boSet .defs code { font-weight: 800; color: var(--navy); font-family: inherit; }
+  .boSet .defs i { display: block; height: 4px; background: #FCA5A5; border-radius: 2px; margin-top: 2px; }
+  .boSet .vazio { font-size: 12px; color: var(--muted); margin-top: 6px; }
   .list { flex: none; padding: 10px 8px 16px; }   /* o painel inteiro rola (detalhe + lista) */
   .list h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); padding: 6px 8px; }
   .list button { width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; background: none; border: 0; border-radius: 8px;
@@ -131,6 +156,7 @@
     <div class="detail" id="detail">
       <p class="empty">Clique num setor da planta ou da lista para ver o que tem nele e abrir o processo da máquina.</p>
     </div>
+    <div class="bo" id="bo"></div>
     <div class="list" id="list"></div>
   </aside>
 </div>
@@ -838,6 +864,7 @@ function select(id, fly) {
       ${s.processo ? `<a href="${s.processo}">Ver processo ›</a>` : ''}
       ${(s.extra || []).map(([t, h]) => `<a class="sec" href="${h}">${t} ›</a>`).join('')}
     </div>` : ''}
+    ${boSetorHTML(s.id)}
     <p>${s.desc}</p>
     ${s.maquinas.length ? '<ul>' + s.maquinas.map(m => `<li>${m}</li>`).join('') + '</ul>' : ''}
     ${st === 'pend' ? '<div class="todo">Ainda não tem página de processo. Quando ela existir, é só colocar o link em <b>processo</b> na lista de setores.</div>' : ''}`;
@@ -848,6 +875,170 @@ function select(id, fly) {
     flyTo(new THREE.Vector3(o.r.cx, 0.5, o.r.cz), new THREE.Vector3(o.r.cx + dist * .55, dist * .75, o.r.cz + dist * .7));
   }
 }
+
+/* =====================================================================
+   BUY OFF — números do apontamento (repositório apontamento-byoff).
+   A leitura usa a CHAVE_CONTROLE, que a pessoa digita uma vez e fica
+   guardada só neste aparelho. A chave nunca fica no código do site.
+   ===================================================================== */
+const BO_URL = 'https://script.google.com/macros/s/AKfycbxtB7gWnI8zbeGMkJGh0ulFKONBBezkV8tbYqJUIl1CXhkCbEQ__VDBfY2SE1c4ru8/exec';
+const BO_CHAVE = 'ornare.buyoff.chave';
+const BO_PECAS_POR_PILHA = 125;   // mesmo valor do formulário do Buy Off
+// setor do Buy Off → setor da planta (o "Tagliabue" do Buy Off é a Lixadeira Maclinea)
+const BO_SETOR = {
+  'tagliabue': 'tagliabue', 'ibotic': 'ibotic', 'polimento': 'polimento',
+  'madeirado-uv': 'uv1', 'madeirado-colorido': 'uv2', 'aspersul': 'aspersul', 'aspersul-primer': 'primer',
+  'lixacao-colorido': 'lixacao', 'lixacao-madeirado': 'lixacao', 'sputzza': 'sputza'
+};
+const BO_DESC = {
+  Q1: 'Peça batida', Q65: 'Bordo madeirado não quebrado a quina', Q66: 'Falta pintar o vão padrão', Q72: 'Pintura escorrida',
+  Q73: 'Peça na cor errada', Q74: 'Peça fora de tonalidade', Q76: 'Peça sem pintura', Q77: 'Empapelamento incorreto',
+  Q79: 'Pintura manchada', Q80: 'Pintura desplacando', Q81: 'Pintura com impureza', Q86: 'Falta calafetação Paris',
+  Q87: 'Cola da etiqueta', Q88: 'Marca de cola da lixa na peça', Q92: 'Pintura áspera', Q94: 'Buraco na peça',
+  Q95: 'Preparação incorreta', Q96: 'Pintura com falha', Q99: 'Bordo descolado', Q109: 'Medida errada (espessura / tamanho)',
+  Q111: 'Usinagem serrilhada', Q118: 'Falta de bordo', Q120: 'Bordo aberto', Q126: 'Bordo quebrado',
+  Q147: 'Falta de identificação (etiqueta)', Q154: 'Peça na pilha errada (outro acabamento)', Q156: 'Peça batida do retrabalho',
+  Q157: 'Peça do retrabalho sem identificação', Q166: 'Montagem da pilha errada', Q170: 'Limpeza da esteira Sputzza',
+  Q177: 'Excesso de massa', Q179: 'Etiqueta colocada do lado errado', Q201: 'Risco na peça', Q202: 'Marca da etiqueta na peça',
+  Q206: 'Marca do rolo', Q207: 'Peça queimada'
+};
+const PERIODOS = [[7, '7 dias'], [30, '30 dias'], [0, 'Tudo']];
+const boEl = document.getElementById('bo');
+let boRegs = null, boDias = 7, boEstado = 'sem-chave', boErro = '', boHora = null;
+
+function boLerChave() { try { return localStorage.getItem(BO_CHAVE) || ''; } catch (_) { return ''; } }
+function boGuardarChave(k) { try { k ? localStorage.setItem(BO_CHAVE, k) : localStorage.removeItem(BO_CHAVE); } catch (_) {} }
+const nf = n => Math.round(n).toLocaleString('pt-BR');
+const pctTxt = (a, b) => b ? (a / b * 100).toFixed(1).replace('.', ',') + '%' : '-';
+
+async function boCarregar() {
+  const chave = boLerChave();
+  if (!chave) { boEstado = 'sem-chave'; boRender(); return; }
+  boEstado = 'carregando'; boRender();
+  const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 30000);
+  try {
+    // text/plain evita o "preflight" de CORS, que o Apps Script não responde
+    const r = await fetch(BO_URL, {
+      method: 'POST', body: JSON.stringify({ acao: 'listar', chave }), headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      redirect: 'follow', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal: ctrl.signal
+    });
+    const j = await r.json();
+    if (!j || j.ok !== true) {
+      if (j && j.erro === 'chave_invalida') { boGuardarChave(''); boEstado = 'sem-chave'; boErro = 'Chave inválida. Confira a CHAVE_CONTROLE e tente de novo.'; }
+      else { boEstado = 'erro'; boErro = 'O servidor do Buy Off não respondeu direito. Tente atualizar.'; }
+    } else {
+      boRegs = Array.isArray(j.registros) ? j.registros : []; boEstado = 'ok'; boErro = ''; boHora = new Date();
+    }
+  } catch (_) {
+    boEstado = 'erro'; boErro = 'Sem conexão com o Buy Off. Confira a internet e tente atualizar.';
+  } finally { clearTimeout(timer); }
+  boRender();
+}
+
+// Soma os lançamentos do período, por setor da planta (ou de todos, com setor = null)
+function boResumo(setor) {
+  const desde = boDias ? (() => { const d = new Date(); d.setDate(d.getDate() - boDias + 1);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })() : '';
+  const t = { n: 0, pecas: 0, ruins: 0, ruinsContados: 0, pilha: false, cods: {} };
+  (boRegs || []).forEach(r => {
+    const s = BO_SETOR[r.setor];
+    if (!s || (setor && s !== setor) || (desde && String(r.data) < desde)) return;
+    t.n++;
+    const ruins = Number(r.ruins) || 0;
+    t.ruins += ruins;
+    if (r.producao != null) {
+      if (r.unidade === 'Pilha') { t.pilha = true; t.pecas += typeof r.pecas === 'number' ? r.pecas : (Number(r.producao) || 0) * BO_PECAS_POR_PILHA; }
+      else t.pecas += Number(r.producao) || 0;
+      t.ruinsContados += ruins;
+    }
+    for (const k in (r.defeitos || {})) if (BO_DESC[k]) t.cods[k] = (t.cods[k] || 0) + (Number(r.defeitos[k]) || 0);
+  });
+  return t;
+}
+const perHTML = () => `<span class="per">${PERIODOS.map(([d, t]) => `<button type="button" data-dias="${d}" class="${d === boDias ? 'on' : ''}">${t}</button>`).join('')}</span>`;
+function numsHTML(t) {
+  const ap = t.pilha ? '≈' : '', ref = t.pecas ? t.ruinsContados / t.pecas : 0;
+  return `<div class="nums">
+    <div><b>${ap}${nf(t.pecas)}</b><span>Peças</span></div>
+    <div><b>${nf(t.ruins)}</b><span>Ruins</span></div>
+    <div class="${ref >= .03 ? 'alto' : ''}"><b>${t.pecas ? ap + pctTxt(t.ruinsContados, t.pecas) : '-'}</b><span>Refugo</span></div>
+  </div>`;
+}
+
+// Bloco do Buy Off dentro do detalhe do setor selecionado
+function boSetorHTML(id) {
+  if (!Object.values(BO_SETOR).includes(id)) return '';
+  let corpo;
+  if (boEstado !== 'ok') corpo = `<div class="vazio">${boEstado === 'carregando' ? 'Carregando o Buy Off…' : 'Entre com a chave no quadro Buy Off, abaixo, para ver os números deste setor.'}</div>`;
+  else {
+    const t = boResumo(id);
+    if (!t.n) corpo = '<div class="vazio">Nenhum lançamento no período.</div>';
+    else {
+      const cods = Object.keys(t.cods).filter(k => t.cods[k] > 0).sort((a, b) => t.cods[b] - t.cods[a]).slice(0, 4);
+      const max = cods.length ? t.cods[cods[0]] : 1;
+      corpo = numsHTML(t) + (cods.length ? `<div class="defs">${cods.map(k =>
+        `<div><code>${k}</code><span>${BO_DESC[k]}<i style="width:${t.cods[k] / max * 100}%"></i></span><b>${nf(t.cods[k])}</b></div>`).join('')}</div>`
+        : '<div class="vazio">Sem defeitos apontados.</div>') +
+        `<div class="vazio">${nf(t.n)} lançamento${t.n === 1 ? '' : 's'}</div>`;
+    }
+  }
+  return `<div class="boSet" id="boSet"><h4>Buy Off ${boEstado === 'ok' ? perHTML() : ''}</h4>${corpo}</div>`;
+}
+
+// Quadro geral do Buy Off (no painel lateral)
+function boRender() {
+  let h = '';
+  if (boEstado === 'sem-chave') {
+    h = `<h3>Buy Off</h3>
+      <p>Para ver a produção e o refugo de cada setor, digite a <b>CHAVE_CONTROLE</b> do Buy Off. Ela fica guardada só neste aparelho.</p>
+      ${boErro ? `<p class="erro">${boErro}</p>` : ''}
+      <form id="boForm" autocomplete="off">
+        <input id="boChave" type="password" placeholder="Chave de controle" aria-label="Chave de controle do Buy Off" required>
+        <button class="ent" type="submit">Entrar</button>
+      </form>`;
+  } else if (boEstado === 'carregando') {
+    h = '<h3>Buy Off</h3><p>Carregando os lançamentos…</p>';
+  } else if (boEstado === 'erro') {
+    h = `<h3>Buy Off</h3><p class="erro">${boErro}</p>
+      <div class="acoes"><button type="button" data-bo="atualizar">Tentar de novo</button><button type="button" data-bo="sair">Sair</button></div>`;
+  } else {
+    const t = boResumo(null);
+    h = `<h3>Buy Off · Fábrica ${perHTML()}</h3>
+      ${t.n ? numsHTML(t) : '<p>Nenhum lançamento no período.</p>'}
+      <div class="acoes"><span style="color:var(--muted)">${nf(t.n)} lançamentos · ${boHora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
+        <button type="button" data-bo="atualizar">Atualizar</button><button type="button" data-bo="sair">Sair</button></div>`;
+  }
+  boEl.innerHTML = h;
+  // atualiza o bloco do setor aberto
+  const bs = document.getElementById('boSet');
+  if (bs && selId) bs.outerHTML = boSetorHTML(selId);
+  // refugo de cada setor na lista
+  list.querySelectorAll('button[data-id]').forEach(b => {
+    const sm = b.querySelector('small'), id = b.dataset.id, st = statusDe(setorObj[id].s);
+    const base = st === 'ok' ? 'processo' : st === 'pend' ? 'pendente' : 'reservado';
+    if (boEstado === 'ok' && Object.values(BO_SETOR).includes(id)) {
+      const t = boResumo(id);
+      sm.textContent = t.pecas ? `refugo ${t.pilha ? '≈' : ''}${pctTxt(t.ruinsContados, t.pecas)} · ${base}` : base;
+    } else sm.textContent = base;
+  });
+}
+
+boEl.addEventListener('submit', e => {
+  e.preventDefault();
+  const k = document.getElementById('boChave').value.trim();
+  if (!k) return;
+  boGuardarChave(k); boErro = ''; boCarregar();
+});
+// períodos (no quadro e no detalhe) e botões Atualizar / Sair
+document.querySelector('aside').addEventListener('click', e => {
+  const p = e.target.closest('.per button');
+  if (p) { boDias = Number(p.dataset.dias); boRender(); return; }
+  const a = e.target.closest('[data-bo]');
+  if (!a) return;
+  if (a.dataset.bo === 'atualizar') boCarregar();
+  else { boGuardarChave(''); boRegs = null; boEstado = 'sem-chave'; boErro = ''; boRender(); }
+});
+boCarregar();
 
 /* ---------- Câmera ---------- */
 let anim = null;
