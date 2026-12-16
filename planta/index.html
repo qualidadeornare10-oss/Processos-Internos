@@ -90,6 +90,28 @@
   .boSet .defs code { font-weight: 800; color: var(--navy); font-family: inherit; }
   .boSet .defs i { display: block; height: 4px; background: #FCA5A5; border-radius: 2px; margin-top: 2px; }
   .boSet .vazio { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  /* Quem lança o Buy Off (detalhe e balão sobre o boneco azul) */
+  .ops { margin-top: 8px; font-size: 12px; }
+  .ops .tit { font-size: 10px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); font-weight: 800; margin-bottom: 3px; }
+  .ops div.l { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 3px 0; border-top: 1px solid #F1F5F9; }
+  .ops div.l:first-of-type { border-top: 0; }
+  .ops .nome { font-weight: 800; color: var(--navy); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ops .turno { font-size: 11px; color: var(--muted); font-weight: 700; }
+  .ops .qt { font-weight: 900; color: #0B6BB5; min-width: 22px; text-align: right; }
+  .ops .nome .sit { display: block; width: max-content; margin-top: 2px; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 5px; }
+  .sit.ok { background: #DCFCE7; color: #15803D; }
+  .sit.at { background: #FEF3C7; color: #B45309; }
+  .sit.ru { background: #FEE2E2; color: #B91C1C; }
+  .boBalao { background: #fff; border: 2px solid #1D9BF0; border-radius: 12px; box-shadow: 0 8px 24px rgba(15,23,42,.25);
+             padding: 10px 12px; width: 250px; max-width: 70vw; transform: translateY(-50%); pointer-events: auto; cursor: default;
+             font-family: inherit; text-align: left; }
+  .boBalao .cab { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 900; color: #0B6BB5;
+                  text-transform: uppercase; letter-spacing: .5px; }
+  .boBalao .cab small { color: var(--muted); font-weight: 700; text-transform: none; letter-spacing: 0; white-space: nowrap; }
+  .boBalao .fechar { margin-left: auto; border: 0; background: #F1F5F9; color: var(--navy); width: 22px; height: 22px;
+                     border-radius: 6px; font-size: 14px; font-weight: 900; cursor: pointer; line-height: 1; }
+  .boBalao .ops { max-height: 180px; overflow-y: auto; }
+  .boBalao .vz { font-size: 12px; color: var(--muted); margin-top: 6px; }
   .list { flex: none; padding: 10px 8px 16px; }   /* o painel inteiro rola (detalhe + lista) */
   .list h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); padding: 6px 8px; }
   .list button { width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; background: none; border: 0; border-radius: 8px;
@@ -683,8 +705,8 @@ const PANEL = [0xF8FAFC, 0xE5E7EB, 0xC8A27A, 0xA47148, 0x1F2937, 0x9CA3AF].map(c
 const rnd = a => a[Math.floor(Math.random() * a.length)];
 
 // Operador: pernas e braços com pivô para a animação de caminhada
-function person() {
-  const g = new THREE.Group(), shirt = rnd(SHIRT);
+function person(shirt = rnd(SHIRT)) {
+  const g = new THREE.Group();
   const part = (w, h, d, mat, x, y, z, parent = g) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
   const legs = [-1, 1].map(s => { const p = new THREE.Group(); p.position.set(s * 0.11, 0.9, 0); g.add(p); part(0.16, 0.88, 0.18, M.dark, 0, -0.44, 0, p); part(0.17, 0.08, 0.28, M.rubber, 0, -0.86, 0.04, p); return p; });
   part(0.44, 0.62, 0.26, shirt, 0, 1.21, 0);
@@ -760,18 +782,45 @@ function mover(obj, path, speed, start = 0, pausa = 2, ag = null) {
 const vida = [];   // tudo o que se mexe
 const life = new THREE.Group(); scene.add(life);
 
-// Operadores trabalhando nas máquinas (olham para o setor)
+// Operadores trabalhando nas máquinas (olham para o setor).
+// 'bo' = operador do Buy Off daquela máquina: camisa azul e, ao clicar, quem lançou.
+const BO_CAMISA = new THREE.MeshStandardMaterial({ color: 0x1D9BF0, roughness: .6, emissive: 0x0B4A80, emissiveIntensity: .25 });
+const boPessoas = {};   // setor → { el, lbl }
+const boHits = [];
+const boHitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+// base azul vibrante no chão, embaixo do boneco do Buy Off (miolo claro + borda forte)
+const BO_BASE = new THREE.MeshBasicMaterial({ color: 0x1D9BF0, transparent: true, opacity: .8, depthWrite: false });
+const BO_BORDA = new THREE.MeshBasicMaterial({ color: 0x0057FF });
+const boBaseGeo = new THREE.PlaneGeometry(1.8, 1.8).rotateX(-Math.PI / 2);
+const boBordaGeo = (() => {
+  const h = 0.9, b = 0.15, f = new THREE.Shape([[-h, -h], [h, -h], [h, h], [-h, h]].map(([x, z]) => new THREE.Vector2(x, z)));
+  f.holes.push(new THREE.Path([[-h + b, -h + b], [-h + b, h - b], [h - b, h - b], [h - b, -h + b]].map(([x, z]) => new THREE.Vector2(x, z))));
+  return new THREE.ShapeGeometry(f).rotateX(-Math.PI / 2);
+})();
 [
-  [555, 652, 'uv1'], [618, 1810, 'uv1'], [870, 712, 'uv2'], [870, 1790, 'uv2'], [292, 238, 'ibotic'], [948, 250, 'ibotic'],
-  [1250, 1305, 'bordo'], [1188, 712, 'bordo'], [300, 2040, 'lixacao'], [462, 2040, 'lixacao'], [1050, 2040, 'polimento'],
-  [1228, 1985, 'destefani'], [1215, 1780, 'tagliabue'], [355, 1725, 'sputza'], [1300, 262, 'aspersul'], [1460, 1350, 'primer'],
-].forEach(([x, y, id]) => {
-  const p = person(); life.add(p);
+  [555, 652, 'uv1', 'bo'], [618, 1810, 'uv1'], [870, 712, 'uv2', 'bo'], [870, 1790, 'uv2'], [292, 238, 'ibotic', 'bo'], [948, 250, 'ibotic'],
+  [1250, 1305, 'bordo'], [1188, 712, 'bordo'], [300, 2040, 'lixacao', 'bo'], [462, 2040, 'lixacao'], [1050, 2040, 'polimento', 'bo'],
+  [1228, 1985, 'destefani'], [1215, 1780, 'tagliabue', 'bo'], [355, 1725, 'sputza', 'bo'], [1300, 262, 'aspersul', 'bo'], [1460, 1350, 'primer', 'bo'],
+].forEach(([x, y, id, bo]) => {
+  const p = bo ? person(BO_CAMISA) : person(); life.add(p);
   p.position.set(mx(x), 0, mz(y));
   const r = setorObj[id].r;
   p.rotation.y = Math.atan2(r.cx - p.position.x, r.cz - p.position.z);
   agente(p, 0.35, 9);
   vida.push(() => animPerson(p, clockT, false, 'work'));
+  if (bo) {
+    const base = new THREE.Mesh(boBaseGeo, BO_BASE); base.position.y = 0.06; base.renderOrder = 2; p.add(base);
+    const borda = new THREE.Mesh(boBordaGeo, BO_BORDA); borda.position.y = 0.07; borda.renderOrder = 2; p.add(borda);
+    // área de clique um pouco maior que o boneco
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.1, 1.1), boHitMat);
+    hit.position.y = 1.05; hit.userData.bo = id; p.add(hit); boHits.push(hit);
+    // balão com os nomes (aparece ao clicar)
+    const el = document.createElement('div'); el.className = 'boBalao';
+    el.addEventListener('pointerdown', e => e.stopPropagation());
+    el.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('.fechar')) fecharBalao(); });
+    const lbl = new CSS2DObject(el); lbl.position.set(0, 2.3, 0); lbl.visible = false; p.add(lbl);
+    boPessoas[id] = { el, lbl };
+  }
 });
 
 /* Trajetos: só nos corredores livres da planta, sem andar sobre trilhos.
@@ -901,7 +950,9 @@ const BO_DESC = {
 const PERIODOS = [[7, '7 dias'], [30, '30 dias'], [90, '90 dias']];
 const boEl = document.getElementById('bo');
 // estado: carregando | ok | sem-painel (servidor ainda sem a ação "painel") | erro
-let boDiasDados = null, boDias = 7, boEstado = 'carregando', boHora = null, boCarregando = false;
+let boDiasDados = null, boOps = [], boDias = 7, boEstado = 'carregando', boHora = null, boCarregando = false;
+let balaoId = null;   // setor do boneco azul com o balão aberto
+let boTemOps = false; // o servidor já manda a lista de quem lança (ação painel v2)
 
 const nf = n => Math.round(n).toLocaleString('pt-BR');
 const pctTxt = (a, b) => b ? (a / b * 100).toFixed(1).replace('.', ',') + '%' : '-';
@@ -918,7 +969,9 @@ async function boCarregar() {
       redirect: 'follow', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal: ctrl.signal
     });
     const j = await r.json();
-    if (j && j.ok === true && Array.isArray(j.dias)) { boDiasDados = j.dias; boEstado = 'ok'; boHora = new Date(); }
+    if (j && j.ok === true && Array.isArray(j.dias)) {
+      boDiasDados = j.dias; boTemOps = Array.isArray(j.ops); boOps = boTemOps ? j.ops : []; boEstado = 'ok'; boHora = new Date();
+    }
     else if (!boDiasDados) boEstado = j && j.erro === 'acao_invalida' ? 'sem-painel' : 'erro';
   } catch (_) {
     if (!boDiasDados) boEstado = 'erro';   // já tinha dados: mantém os últimos
@@ -969,8 +1022,62 @@ function boSetorHTML(id) {
         : '<div class="vazio">Sem defeitos apontados.</div>') +
         `<div class="vazio">${nf(t.n)} lançamento${t.n === 1 ? '' : 's'}</div>`;
     }
+    const q = quemLanca(id);
+    if (q.length) corpo += opsHTML(q);
   }
   return `<div class="boSet" id="boSet"><h4>Buy Off ${boEstado === 'ok' ? perHTML() : ''}</h4>${corpo}</div>`;
+}
+
+/* ---------- Quem lança o Buy Off em cada máquina ---------- */
+// Nomes vêm digitados no formulário: escapa antes de pôr na página
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// "jose  da silva" e "José da Silva" são a mesma pessoa
+const chaveNome = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+const bonitoNome = s => String(s).toLowerCase().replace(/(^|\s)(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/\b(Da|De|Do|Das|Dos|E)\b/g, w => w.toLowerCase());
+// Lista do setor no período escolhido: nome, turnos e lançamentos (mais lançamentos primeiro)
+function quemLanca(id) {
+  const campo = boDias === 7 ? 'n7' : boDias === 30 ? 'n30' : 'n90', pessoas = new Map();
+  boOps.forEach(o => {
+    if (BO_SETOR[o.s] !== id) return;
+    // mostra todos que lançaram nos 90 dias, mesmo com 0 no período (assim o gestor vê quem parou)
+    const n = Number(o[campo]) || 0;
+    if (!o.o || !(Number(o.n90) || 0)) return;
+    const k = chaveNome(o.o);
+    const p = pessoas.get(k) || { nome: bonitoNome(o.o), turnos: new Set(), n: 0, r: 9 };
+    p.n += n; if (o.t) p.turnos.add(o.t);
+    if (typeof o.r === 'number') p.r = Math.min(p.r, o.r);   // situação mais recente entre os turnos
+    pessoas.set(k, p);
+  });
+  return [...pessoas.values()].sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome, 'pt-BR'));
+}
+// Está lançando? r vem do servidor: 0 = lançou hoje, 1 = há 1 a 3 dias, 2 = há 4 a 7 dias, 3 = há mais de 7 dias
+const SITUACAO = [['Lançou hoje', 'ok'], ['Lançando', 'ok'], ['Parado 4+ dias', 'at'], ['Parado 7+ dias', 'ru']];
+const situacaoHTML = r => SITUACAO[r] ? `<span class="sit ${SITUACAO[r][1]}">${SITUACAO[r][0]}</span>` : '';
+const opsHTML = q => `<div class="ops"><div class="tit">Quem lança · turno · lançamentos</div>${q.map(p =>
+  `<div class="l"><span class="nome" title="${esc(p.nome)}">${esc(p.nome)}${situacaoHTML(p.r)}</span><span class="turno">${esc([...p.turnos].sort().join(' / '))}</span><span class="qt">${nf(p.n)}</span></div>`).join('')}</div>`;
+
+function balaoHTML(id) {
+  const per = PERIODOS.find(p => p[0] === boDias)?.[1] || '';
+  let corpo;
+  if (boEstado === 'carregando') corpo = '<div class="vz">Carregando o Buy Off…</div>';
+  else if (boEstado !== 'ok') corpo = '<div class="vz">Os dados do Buy Off não estão disponíveis agora.</div>';
+  else {
+    const q = quemLanca(id);
+    corpo = !boTemOps ? '<div class="vz">A lista de quem lança aparece quando o Apps Script do Buy Off for atualizado.</div>'
+      : q.length ? opsHTML(q) : '<div class="vz">Ninguém lançou nesta máquina nos últimos 90 dias.</div>';
+  }
+  return `<div class="cab">Buy Off · ${esc(setorObj[id].s.nome)} <small>${per}</small><button class="fechar" type="button" aria-label="Fechar">×</button></div>${corpo}`;
+}
+function abrirBalao(id) {
+  if (balaoId && balaoId !== id) boPessoas[balaoId].lbl.visible = false;
+  balaoId = id;
+  boPessoas[id].el.innerHTML = balaoHTML(id);
+  boPessoas[id].lbl.visible = true;
+  pedirDesenho();
+}
+function fecharBalao() {
+  if (balaoId) boPessoas[balaoId].lbl.visible = false;
+  balaoId = null; pedirDesenho();
 }
 
 // Quadro geral do Buy Off (no painel lateral)
@@ -994,6 +1101,7 @@ function boRender() {
   // atualiza o bloco do setor aberto
   const bs = document.getElementById('boSet');
   if (bs && selId) bs.outerHTML = boSetorHTML(selId);
+  if (balaoId) boPessoas[balaoId].el.innerHTML = balaoHTML(balaoId);
   // refugo de cada setor na lista
   list.querySelectorAll('button[data-id]').forEach(b => {
     const sm = b.querySelector('small'), id = b.dataset.id, st = statusDe(setorObj[id].s);
@@ -1049,9 +1157,20 @@ function pick(ev) {
   ray.setFromCamera(ptr, camera);
   return ray.intersectObjects(hitMeshes)[0]?.object.userData.id || null;
 }
+// boneco azul do Buy Off embaixo do dedo/mouse (tem prioridade sobre o setor)
+function pickBo(ev) {
+  const b = renderer.domElement.getBoundingClientRect();
+  ptr.set((ev.clientX - b.left) / b.width * 2 - 1, -(ev.clientY - b.top) / b.height * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  return ray.intersectObjects(boHits, false)[0]?.object.userData.bo || null;
+}
 renderer.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
 renderer.domElement.addEventListener('pointerup', e => {
-  if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5) { const id = pick(e); if (id) select(id, true); }
+  if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5) {
+    const bo = pickBo(e);
+    if (bo) { if (selId !== bo) select(bo, false); abrirBalao(bo); }
+    else { fecharBalao(); const id = pick(e); if (id) select(id, true); }
+  }
   down = null;
 });
 renderer.domElement.addEventListener('pointermove', e => {
