@@ -1,0 +1,1289 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=0.85">
+<title>Ornare · Planta 3D da Montagem e Expedição</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --navy: #111827; --yellow: #F5C518; --ink: #1F2937; --muted: #4B5563; --line: #E5E7EB;
+          --ok: #16A34A; --pend: #F59E0B; --res: #94A3B8; }
+  html, body { height: 100%; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; background: #E5E7EB; color: var(--ink);
+         display: flex; flex-direction: column; overflow: hidden; }
+  header { background: var(--navy); color: #fff; padding: 12px 18px; border-bottom: 5px solid var(--yellow);
+           display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  header a.back { color: var(--yellow); text-decoration: none; font-weight: 800; font-size: 14px; }
+  .titles .eyebrow { color: var(--yellow); font-size: 10px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; }
+  .titles h1 { font-size: 22px; font-weight: 900; line-height: 1.1; }
+  .kpis { margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap; }
+  .kpi { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); border-radius: 10px; padding: 6px 12px; min-width: 96px; }
+  .kpi b { display: block; font-size: 20px; font-weight: 900; line-height: 1.1; }
+  .kpi span { font-size: 11px; color: #CBD5E1; text-transform: uppercase; letter-spacing: .5px; font-weight: 700; }
+  .kpi .bar { height: 4px; background: rgba(255,255,255,.15); border-radius: 2px; margin-top: 4px; overflow: hidden; }
+  .kpi .bar i { display: block; height: 100%; background: var(--ok); }
+
+  .app { flex: 1; display: flex; min-height: 0; }
+  #view { flex: 1; position: relative; min-width: 0; }
+  #view canvas { display: block; }
+  .tools { position: absolute; left: 12px; top: 12px; display: flex; gap: 6px; flex-wrap: wrap; z-index: 5; }
+  .tools button { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 7px 11px; font: inherit; font-size: 13px;
+                  font-weight: 700; color: var(--navy); cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+  .tools button.on { background: var(--navy); color: var(--yellow); border-color: var(--navy); }
+  .legend { position: absolute; left: 12px; bottom: 12px; background: rgba(255,255,255,.94); border: 1px solid var(--line); border-radius: 10px;
+            padding: 8px 12px; font-size: 12px; display: flex; gap: 14px; z-index: 5; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  .mira { position: absolute; right: 12px; bottom: 44px; z-index: 6; width: 46px; height: 46px; border-radius: 50%; border: 0; cursor: pointer;
+          background: var(--navy); color: var(--yellow); display: grid; place-items: center; box-shadow: 0 3px 10px rgba(0,0,0,.25);
+          -webkit-tap-highlight-color: transparent; transition: transform .12s; }
+  .mira:active { transform: scale(.92); }
+  .mira:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+  @media (max-width: 820px) { .mira { bottom: 56px; } }
+  .hint { position: absolute; right: 12px; bottom: 12px; font-size: 11px; color: var(--muted); background: rgba(255,255,255,.85);
+          padding: 4px 8px; border-radius: 6px; z-index: 5; }
+
+  .lbl { pointer-events: auto; cursor: pointer; background: rgba(255,255,255,.82); color: var(--navy); font-size: 10.5px; font-weight: 700; padding: 2px 7px 2px 5px;
+         border-radius: 999px; white-space: nowrap; border: 1px solid rgba(17,24,39,.12); transition: transform .12s; user-select: none;
+         box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .lbl .dot { width: 7px; height: 7px; margin-right: 4px; vertical-align: 0; }
+  .lbl:hover { background: #fff; }
+  .lbl.sel { background: var(--navy); color: #fff; border-color: var(--yellow); font-size: 12px; padding: 4px 9px 4px 7px; }
+  .lbl.res { color: var(--muted); }
+  /* Só a bolinha de status (botão "Nomes" desligado) */
+  .lbl.so-ponto { padding: 3px; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+  .lbl.so-ponto .nm { display: none; }
+  .lbl.so-ponto .dot { width: 12px; height: 12px; margin: 0; display: block; }
+
+  aside { width: 340px; background: #fff; border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0;
+          overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  .detail { padding: 16px; border-bottom: 1px solid var(--line); }
+  .detail .empty { color: var(--muted); font-size: 14px; line-height: 1.45; }
+  .detail .tag { display: inline-block; background: var(--yellow); color: var(--navy); font-size: 10px; font-weight: 900; letter-spacing: 1px;
+                 padding: 3px 8px; border-radius: 5px; text-transform: uppercase; }
+  .detail h2 { font-size: 22px; font-weight: 900; color: var(--navy); margin: 8px 0 4px; }
+  .detail .status { font-size: 13px; font-weight: 800; margin-bottom: 10px; }
+  .detail p { font-size: 14px; color: var(--muted); line-height: 1.45; }
+  .detail ul { margin: 10px 0 0 18px; font-size: 13px; color: var(--ink); line-height: 1.6; }
+  .detail .btns { display: flex; gap: 8px; flex-wrap: wrap; margin: 2px 0 12px; }
+  .detail .btns a { text-decoration: none; background: var(--navy); color: var(--yellow); font-weight: 800; font-size: 14px; padding: 9px 14px; border-radius: 9px; }
+  .detail .btns a.sec { background: #F3F4F6; color: var(--navy); }
+  .detail .todo { margin-top: 12px; background: #FFFBEB; border: 1px solid #FDE68A; color: #92400E; font-size: 13px; padding: 8px 10px; border-radius: 8px; }
+  .list { flex: none; padding: 10px 8px 16px; }   /* o painel inteiro rola (detalhe + lista) */
+  .list h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); padding: 6px 8px; }
+  .list button { width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; background: none; border: 0; border-radius: 8px;
+                 padding: 8px; font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; }
+  .list button:hover { background: #F3F4F6; }
+  .list button.sel { background: #FEF9C3; }
+  .list button small { margin-left: auto; font-size: 11px; color: var(--muted); font-weight: 600; }
+  .nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 12px; }
+  .nums div { background: #F3F4F6; border-radius: 8px; padding: 6px 8px; }
+  .nums b { display: block; font-size: 20px; font-weight: 900; color: var(--navy); }
+  .nums span { font-size: 10px; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); font-weight: 800; }
+  .kpi.p b { color: var(--yellow); }
+  .tools .turno { display: flex; }
+  .tools .turno button { border-radius: 0; border-left-width: 0; }
+  .tools .turno button:first-child { border-radius: 8px 0 0 8px; border-left-width: 1px; }
+  .tools .turno button:last-child { border-radius: 0 8px 8px 0; }
+  .legend { flex-wrap: wrap; row-gap: 4px; max-width: calc(100% - 90px); }
+  .legend .q { border-radius: 2px; }
+  @media (max-width: 1800px) { .hint { display: none; } }   /* a dica cobria a legenda em telas menores */
+  @media (max-width: 820px) { .legend { display: none; } .lbl.so-ponto { padding: 2px; border-width: 1.5px; } .lbl.so-ponto .dot { width: 7px; height: 7px; } }   /* no celular as categorias já aparecem na lista */
+  .lbl .qt { margin-left: 5px; font-weight: 900; color: #0B6BB5; }
+  .lbl .qt:empty { display: none; }
+  .lbl.sel .qt { color: var(--yellow); }
+  .lbl.so-ponto .qt { display: none; }
+  .detail .aviso { margin-top: 12px; background: #FFFBEB; border: 1px solid #FDE68A; color: #92400E; font-size: 13px; line-height: 1.4; padding: 8px 10px; border-radius: 8px; }
+  .nums.um { grid-template-columns: repeat(2, 1fr); }
+
+  @media (max-width: 820px) {
+    .app { flex-direction: column; }
+    aside { width: auto; height: 42%; border-left: 0; border-top: 1px solid var(--line); }
+    .kpis { margin-left: 0; width: 100%; }
+    .kpi { flex: 1 1 30%; min-width: 0; padding: 4px 8px; } .kpis { gap: 6px; }
+    .kpi b { font-size: 16px; } .kpi span { font-size: 10px; }
+    .hint { display: none; }
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<header>
+  <a class="back" href="../">‹ Máquinas</a>
+  <div class="titles">
+    <div class="eyebrow">Ornare · Montagem e expedição</div>
+    <h1>Planta 3D da montagem e expedição</h1>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><b id="kSet">0</b><span>Setores</span></div>
+    <div class="kpi"><b id="kTot">0</b><span>Pessoas</span></div>
+    <div class="kpi"><b id="kMon">0</b><span>Montagem</span></div>
+    <div class="kpi"><b id="kExp">0</b><span>Expedição</span></div>
+    <div class="kpi"><b id="kAlm">0</b><span>Almoxarifado</span></div>
+    <div class="kpi p"><b id="kPal">0</b><span>Pallets</span></div>
+  </div>
+</header>
+
+<div class="app">
+  <div id="view">
+    <div class="tools">
+      <button id="bPlan" class="on">Planta no chão</button>
+      <button id="bLbl">Nomes</button>
+      <button id="bMov" class="on">Movimento</button>
+      <div class="turno" id="turno" role="group" aria-label="Área">
+        <button data-t="" class="on">Tudo</button><button data-t="m">Montagem</button><button data-t="e">Expedição</button><button data-t="a">Almoxarifado</button>
+      </div>
+    </div>
+    <div class="legend" id="legend"></div>
+    <button class="mira" id="bMira" title="Recentralizar" aria-label="Recentralizar a visão">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" fill="currentColor"/>
+        <path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
+      </svg>
+    </button>
+    <div class="hint">Arraste para girar · roda/pinça para zoom · clique num setor</div>
+  </div>
+  <aside>
+    <div class="detail" id="detail">
+      <p class="empty">Clique num setor da planta ou da lista para ver o que tem nele e quantas pessoas trabalham ali. Use os botões de área para ver só a montagem, a expedição ou o almoxarifado.</p>
+    </div>
+    <div class="list" id="list"></div>
+  </aside>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+// Celular / tablet: chão mais leve, sombra simples e resolução limitada
+const MOBILE = matchMedia('(pointer: coarse)').matches || innerWidth < 820;
+
+// Pede um novo desenho da cena (ela só redesenha quando algo muda)
+let sujo = true;
+function pedirDesenho() { sujo = true; }
+
+// Junta as peças paradas de um grupo em uma malha por material (menos desenhos por quadro)
+function fundir(root, pular = () => false) {
+  root.updateMatrixWorld(true);
+  const inv = root.matrixWorld.clone().invert(), porMat = new Map(), remover = [];
+  root.traverse(o => {
+    if (!o.isMesh || o.isInstancedMesh || pular(o)) return;
+    const g = o.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+    if (!porMat.has(o.material)) porMat.set(o.material, []);
+    porMat.get(o.material).push({ g, sombra: o.castShadow });
+    remover.push(o);
+  });
+  remover.forEach(o => { o.parent.remove(o); o.geometry.dispose(); });
+  porMat.forEach((lista, mat) => {
+    const m = new THREE.Mesh(mergeGeometries(lista.map(x => x.g)), mat);
+    lista.forEach(x => x.g.dispose());
+    m.castShadow = !mat.transparent && lista.some(x => x.sombra); m.receiveShadow = true;
+    root.add(m);
+  });
+}
+
+/* =====================================================================
+   SETORES — edite aqui.
+   rect = [x1, y1, x2, y2] em pixels da planta (PDF de 16/12/26, folha de 3370 px de largura).
+   pessoas = [x, y, ângulo]: posição e direção de cada pessoa desenhada na planta.
+   area = 'm' montagem, 'e' expedição, 'a' almoxarifado.
+   pallets / vaos = quantidades contadas no desenho.
+   processo = link da página do processo; deixe null enquanto não existir.
+   aviso = o que a planta não deixa claro e precisa ser confirmado.
+   ===================================================================== */
+const CAT = {
+  modulos: { nome: 'Módulos e gavetas',        cor: 0x3B82F6 },
+  portas:  { nome: 'Portas e prateleiras',     cor: 0x8B5CF6 },
+  couro:   { nome: 'Tapeçaria e couro',        cor: 0xD9468F },
+  alum:    { nome: 'Alumínio e vistas',        cor: 0x0EA5A4 },
+  sep:     { nome: 'Separação e conferência',  cor: 0xEAB308 },
+  emb:     { nome: 'Embalagem',                cor: 0x22A35A },
+  exped:   { nome: 'Expedição',                cor: 0xFF8A00 },
+  almox:   { nome: 'Almoxarifado',             cor: 0xDC2626 },
+  apoio:   { nome: 'Apoio',                    cor: 0x7C8BA1 },
+};
+const AREA = { m: 'Montagem', e: 'Expedição', a: 'Almoxarifado' };
+const SETORES = [
+  // ---------- Módulos e gavetas ----------
+  { id: 'linha', nome: 'Linha de montagem', tipo: 'Esteira', cat: 'modulos', area: 'm', rect: [1436, 421, 1494, 1040], processo: null,
+    desc: 'Esteira verde que leva os módulos da prensa até a curva e a embaladora 1.',
+    maquinas: ['Esteira de montagem com curva', '2 carrinhos de ferragens', '4 suportes de perfil de alumínio'],
+    pessoas: [[1484, 520, -97], [1484, 701, -97]] },
+  { id: 'prensa', nome: 'Prensa de montagem', tipo: 'Prensa', cat: 'modulos', area: 'm', rect: [1411, 1048, 1501, 1322], processo: null,
+    desc: 'Máquina por onde passa a esteira, logo depois das pilhas sequenciadas.', maquinas: ['Prensa', 'Esteira de entrada'],
+    aviso: 'A máquina está sem nome na planta. Foi deduzida pelo texto "Pilhas sequenciadas montagem prensa", ao lado.',
+    pessoas: [[1484, 1274, -86]] },
+  { id: 'pilhas', nome: 'Pilhas sequenciadas', tipo: 'Entrada da prensa', cat: 'modulos', area: 'm', rect: [1426, 1346, 1572, 1629], processo: null,
+    desc: 'Trilhos com as pilhas já na sequência de montagem, esperando a prensa.', maquinas: ['4 trilhos', 'Computador'], pessoas: [] },
+  { id: 'prepmod', nome: 'Preparação de módulos', tipo: 'Preparação', cat: 'modulos', area: 'm', rect: [1395, 1714, 1523, 2101], processo: null,
+    desc: 'Bancadas de preparação dos módulos, com dois trilhos de abastecimento.', maquinas: ['Bancadas', '2 trilhos'],
+    pessoas: [[1456, 1807, 85], [1456, 1902, 88], [1535, 1880, -93]] },
+  { id: 'sepmod', nome: 'Separação de módulos', tipo: 'Separação', cat: 'modulos', area: 'm', rect: [1555, 1714, 1629, 2089], processo: null,
+    desc: 'Trilho e bancadas de separação dos módulos. Aqui ficam também os fundos do setor de couro.',
+    maquinas: ['Trilho de separação', 'Bancadas', 'Fundos do setor de couro'], pessoas: [[1597, 1908, 88]] },
+  { id: 'bancmont', nome: 'Bancada de montagem', tipo: 'Gavetas', cat: 'modulos', area: 'm', rect: [1535, 834, 1629, 1060], processo: null,
+    desc: 'Bancada de montagem, ao lado das prateleiras de fundos de gaveta.', maquinas: ['Bancada de montagem', 'Fundos de gaveta', 'Carrinho'],
+    pessoas: [[1584, 989, 89]] },
+  { id: 'gavint', nome: 'Gavetas internas e gaveteiros', tipo: 'Gavetas', cat: 'modulos', area: 'm', rect: [1603, 1269, 1629, 1628], processo: null,
+    desc: 'Bancadas em sequência: vidros, gavetas internas e gaveteiro interno.', maquinas: ['Vidros', 'Gavetas internas', 'Gaveteiro interno (2 bancadas)'],
+    pessoas: [[1587, 1402, 87], [1590, 1495, 89], [1590, 1582, 90]] },
+  { id: 'gavmont', nome: 'Gavetas montadas', tipo: 'Estoque intermediário', cat: 'modulos', area: 'm', rect: [1526, 478, 1629, 765], processo: null,
+    desc: 'Gavetas prontas em carrinhos e as gavetas montadas da cozinha nas prateleiras.', maquinas: ['4 carrinhos de gavetas montadas', 'Prateleiras de gavetas da cozinha'], pessoas: [] },
+  { id: 'carvaz', nome: 'Carrinhos vazios', tipo: 'Apoio', cat: 'modulos', area: 'm', rect: [1562, 1075, 1629, 1230], processo: null,
+    desc: 'Vaga dos carrinhos vazios de gavetas.', maquinas: ['4 carrinhos vazios'], pessoas: [] },
+
+  // ---------- Portas e prateleiras ----------
+  { id: 'portas1', nome: 'Montagem de portas 1 e 2', tipo: 'Portas', cat: 'portas', area: 'm', rect: [1766, 528, 1866, 702], processo: null,
+    desc: 'Duas bancadas de montagem de portas.', maquinas: ['2 bancadas'], pessoas: [[1820, 594, 174], [1820, 708, 173]] },
+  { id: 'embport', nome: 'Embalagem de portas', tipo: 'Embalagem', cat: 'portas', area: 'm', rect: [1775, 755, 1863, 796], processo: null,
+    desc: 'Bancada de embalagem entre as bancadas de portas.', maquinas: ['1 bancada'], pessoas: [[1817, 810, 178]] },
+  { id: 'portas2', nome: 'Montagem de portas 3 a 5', tipo: 'Portas', cat: 'portas', area: 'm', rect: [1766, 866, 1866, 1178], processo: null,
+    desc: 'Três bancadas de montagem de portas e a mesa de travessa de perfil de alumínio.', maquinas: ['3 bancadas', 'Travessa de perfil de alumínio'],
+    pessoas: [[1820, 930, 175], [1820, 1028, 175], [1820, 1125, 175]] },
+  { id: 'perfport', nome: 'Perfis para portas', tipo: 'Abastecimento', cat: 'portas', area: 'm', rect: [1699, 505, 1731, 819], processo: null,
+    desc: 'Perfis de alumínio ao lado das bancadas de portas.', maquinas: ['Perfis de alumínio'], pessoas: [] },
+  { id: 'comport', nome: 'Componentes e paredão de vista', tipo: 'Abastecimento', cat: 'portas', area: 'm', rect: [1699, 866, 1731, 1178], processo: null,
+    desc: 'Componentes e peças do paredão de vista.', maquinas: ['Estante de componentes', 'Computador'], pessoas: [] },
+  { id: 'cqport', nome: 'Controle de qualidade de portas', tipo: 'Qualidade', cat: 'portas', area: 'm', rect: [1897, 504, 1949, 819], processo: null,
+    desc: 'Peças para montar portas de um lado e controle de qualidade das portas do outro. A planta não mostra ninguém fixo aqui.',
+    maquinas: ['Peças para montagem de portas', 'Controle de qualidade de portas', 'Computador'], pessoas: [] },
+  { id: 'moldura', nome: 'Molduras, longarinas e vidros', tipo: 'Estoque intermediário', cat: 'portas', area: 'm', rect: [1896, 863, 1949, 1178], processo: null,
+    desc: 'Molduras montadas e longarinas de um lado; peças prontas e vidros do outro.', maquinas: ['Molduras montadas e longarinas', 'Peças prontas e vidros'], pessoas: [] },
+  { id: 'recvid', nome: 'Recebimento de vidro', tipo: 'Recebimento', cat: 'portas', area: 'm', rect: [1895, 253, 1949, 460], processo: null,
+    desc: 'Duas fileiras para o vidro recebido.', maquinas: ['2 fileiras de vidro'], pessoas: [] },
+  { id: 'led', nome: 'LED', tipo: 'Bancada', cat: 'portas', area: 'm', rect: [1774, 278, 1856, 329], processo: null,
+    desc: 'Bancada de LED.', maquinas: ['1 bancada'], pessoas: [[1815, 342, 176]] },
+  { id: 'prat', nome: 'Montagem de prateleiras', tipo: 'Prateleiras', cat: 'portas', area: 'm', rect: [1769, 1763, 1866, 1974], processo: null,
+    desc: 'Duas bancadas de prateleiras com a mesa de perfis de alumínio e embalagem no meio.', maquinas: ['2 bancadas de prateleira', 'Perfis de alumínio e embalagem'],
+    pessoas: [[1819, 1826, 175], [1818, 1911, -5]] },
+  { id: 'comprat', nome: 'Componentes e vidros', tipo: 'Abastecimento', cat: 'portas', area: 'm', rect: [1897, 1777, 1950, 1939], processo: null,
+    desc: 'Componentes de montagem e vidros, ao lado das bancadas de prateleiras.', maquinas: ['Componentes de montagem', 'Componentes e vidros'], pessoas: [] },
+  { id: 'pronta', nome: 'Peças prontas', tipo: 'Estoque intermediário', cat: 'portas', area: 'm', rect: [1700, 1777, 1732, 1939], processo: null,
+    desc: 'Peças prontas, ao lado das bancadas de prateleiras.', maquinas: ['Estante de peças prontas', 'Computador'], pessoas: [] },
+  { id: 'persport', nome: 'Personalização de portas', tipo: 'Personalização', cat: 'portas', area: 'm', rect: [1186, 1714, 1359, 2113], processo: null,
+    desc: 'Duas linhas de bancadas com dois trilhos no meio.', maquinas: ['Bancadas dos dois lados', '2 trilhos', '3 computadores'],
+    pessoas: [[1227, 1793, -95], [1227, 1980, -94], [1315, 1938, 87], [1313, 2046, 86]] },
+  { id: 'carport', nome: 'Carrinhos de portas montadas', tipo: 'Estoque intermediário', cat: 'portas', area: 'm', rect: [1486, 271, 1603, 391], processo: null,
+    desc: 'Vaga dos carrinhos com portas prontas, ao lado da curva da esteira.', maquinas: ['5 carrinhos'], pessoas: [] },
+
+  // ---------- Tapeçaria e couro ----------
+  { id: 'tapec', nome: 'Tapeçaria', tipo: 'Revestimento', cat: 'couro', area: 'm', rect: [1773, 1346, 1940, 1578], processo: null,
+    desc: 'Mesas de trabalho e as máquinas de costura e de escarnir.', maquinas: ['3 mesas', '2 máquinas de costura', 'Máquina de escarnir', '2 bancadas de apoio'],
+    pessoas: [[1815, 1401, 175], [1809, 1496, 178], [1808, 1592, 174], [1911, 1375, 178]] },
+  { id: 'orggav', nome: 'Organizadores de gaveta', tipo: 'Montagem', cat: 'couro', area: 'm', rect: [1698, 1222, 1951, 1317], processo: null,
+    desc: 'Montagem dos organizadores de gaveta.', maquinas: ['2 mesas de montagem', 'Mesa de apoio', 'Mostruário', 'Componentes'],
+    pessoas: [[1838, 1269, 177], [1912, 1278, 177]] },
+  { id: 'pcouro', nome: 'Peças para revestir', tipo: 'Abastecimento', cat: 'couro', area: 'm', rect: [1699, 1366, 1726, 1628], processo: null,
+    desc: 'Peças que vão receber couro.', maquinas: ['Estante de peças', 'Computador'], pessoas: [] },
+  { id: 'laser', nome: 'Laser', tipo: 'Laser', cat: 'couro', area: 'm', rect: [1756, 1621, 1896, 1718], processo: null,
+    desc: 'Máquina a laser com mesas de apoio.', maquinas: ['Laser', '2 mesas', 'Cavalete', '2 computadores'], pessoas: [[1834, 1672, 88]] },
+  { id: 'pendura', nome: 'Pendurador do couro', tipo: 'Estoque', cat: 'couro', area: 'm', rect: [2686, 136, 2700, 531], processo: null,
+    desc: 'Barra de pendurar couro na parede direita, junto aos porta-pallets.', maquinas: ['Pendurador'], pessoas: [] },
+
+  // ---------- Alumínio e vistas ----------
+  { id: 'usialu', nome: 'Usinagem de alumínio', tipo: 'Usinagem', cat: 'alum', area: 'm', rect: [2033, 984, 2702, 1296], processo: null,
+    desc: 'Corte e usinagem dos perfis de alumínio.', maquinas: ['2 centros de usinagem', 'Serras e bancadas de corte', 'Esquadrejadeira', 'Rolo de tecido', '2 tambores de sucata'],
+    aviso: 'Quase todas as máquinas estão sem nome na planta. O tipo foi deduzido pelo desenho.',
+    pessoas: [[2141, 1134, -151], [2231, 1190, 31], [2329, 1139, 86], [2427, 1142, -93], [2498, 1130, 87], [2595, 1039, 85]] },
+  { id: 'estalu', nome: 'Estoque de perfis de alumínio', tipo: 'Estoque', cat: 'alum', area: 'm', rect: [2029, 1302, 2637, 1679], processo: null,
+    desc: 'Sala de estoque dos perfis de alumínio, entre a usinagem e a pintura.', maquinas: ['Estoque de perfis'],
+    aviso: 'A planta não mostra as estantes de dentro. As do 3D são só ilustração.', pessoas: [] },
+  { id: 'perfprod', nome: 'Perfis para produção', tipo: 'Abastecimento', cat: 'alum', area: 'm', rect: [2637, 1361, 2702, 1679], processo: null,
+    desc: 'Perfis disponíveis para a produção.', maquinas: ['Estante de perfis'], pessoas: [] },
+  { id: 'prepalu', nome: 'Preparação de perfis e vidros', tipo: 'Preparação', cat: 'alum', area: 'm', rect: [2040, 1683, 2379, 1790], processo: null,
+    desc: 'Mesas de preparação ao lado da sala de pintura, com os cavaletes de vidros e de perfis.', maquinas: ['Mesa de preparação', 'Bancada de preparação', 'Cavalete de entrada de vidros', 'Cavalete de perfis de alumínio'],
+    pessoas: [[2076, 1724, 177], [2305, 1727, -1]] },
+  { id: 'pintalu', nome: 'Pintura de perfis de alumínio', tipo: 'Pintura', cat: 'alum', area: 'm', rect: [2039, 1835, 2395, 2028], processo: null,
+    desc: 'Sala de pintura com duas cabines.', maquinas: ['2 cabines de pintura com exaustor'], pessoas: [[2140, 1936, 3], [2340, 1915, 2]] },
+  { id: 'confvist', nome: 'Conferência de vistas', tipo: 'Conferência', cat: 'alum', area: 'm', rect: [2400, 1687, 2629, 1995], processo: null,
+    desc: 'Paredão de conferência e os trilhos de agrupamento das vistas.', maquinas: ['Paredão de conferência de vistas', '4 trilhos de agrupamento'],
+    pessoas: [[2442, 1800, -83], [2445, 1863, -82], [2441, 1974, -88]] },
+  { id: 'paredvis', nome: 'Paredão de vistas', tipo: 'Separação', cat: 'alum', area: 'm', rect: [2054, 2092, 2561, 2165], processo: null,
+    desc: 'Paredão junto à parede de baixo, do outro lado do corredor dos transfers.', maquinas: ['Paredão de vistas', 'Bancada', 'Computador'],
+    pessoas: [[2070, 2134, 7], [2223, 2115, 5], [2360, 2100, 7], [2502, 2089, 2], [2537, 2085, 3]] },
+
+  // ---------- Separação e conferência ----------
+  { id: 'estuv', nome: 'Estrutural UV', tipo: 'Bancada', cat: 'sep', area: 'm', rect: [885, 1398, 943, 1619], processo: null,
+    desc: 'Bancada dupla, com gente dos dois lados.', maquinas: ['4 bancadas', '2 computadores'],
+    pessoas: [[870, 1457, 86], [870, 1578, 86], [958, 1457, -86], [958, 1578, -87]] },
+  { id: 'estpu', nome: 'Estrutural PU', tipo: 'Bancada', cat: 'sep', area: 'm', rect: [1269, 1369, 1324, 1628], processo: null,
+    desc: 'Bancada do estrutural PU.', maquinas: ['Bancadas', '2 computadores'],
+    pessoas: [[1267, 1396, 87], [1254, 1482, 87], [1254, 1562, 85]] },
+  { id: 'sepgav', nome: 'Separação de gavetas e gaveteiros', tipo: 'Separação', cat: 'sep', area: 'm', rect: [1362, 1135, 1411, 1628], processo: null,
+    desc: 'Dois trilhos compridos de separação.', maquinas: ['2 trilhos'], pessoas: [[1337, 1333, -94], [1338, 1529, -95]] },
+  { id: 'ruauv', nome: 'Trilhos do estrutural UV', tipo: 'Pilhas', cat: 'sep', area: 'm', rect: [814, 1714, 1015, 2167], processo: null,
+    desc: 'Trilhos com as pilhas do estrutural UV.', maquinas: ['6 trilhos'], pessoas: [] },
+  { id: 'ruapu', nome: 'Trilhos do estrutural PU', tipo: 'Pilhas', cat: 'sep', area: 'm', rect: [1072, 1714, 1166, 2134], processo: null,
+    desc: 'Trilhos com as pilhas do estrutural PU.', maquinas: ['3 trilhos'], pessoas: [] },
+  { id: 'retrab', nome: 'Capas e retrabalho', tipo: 'Retrabalho', cat: 'sep', area: 'm', rect: [1034, 1776, 1050, 2145], processo: null,
+    desc: 'Trilho azul das capas e peças para retrabalho.', maquinas: ['1 trilho'], pessoas: [] },
+  { id: 'estass', nome: 'Estrutural da assistência técnica', tipo: 'Assistência técnica', cat: 'sep', area: 'm', rect: [729, 1324, 785, 2128], processo: null,
+    desc: 'Bancadas junto à parede que divide a montagem da expedição: complemento e estrutural da assistência técnica.', maquinas: ['Bancadas', 'Computador'],
+    pessoas: [[784, 1370, -91], [783, 1467, -94], [783, 1575, -96], [784, 1674, -95], [789, 1780, -94], [798, 2006, -94]] },
+  { id: 'confass', nome: 'Conferência da assistência técnica', tipo: 'Assistência técnica', cat: 'sep', area: 'm', rect: [1264, 1013, 1411, 1365], processo: null,
+    desc: 'Bancadas em L para a conferência da assistência técnica.', maquinas: ['Bancadas em L', 'Computador'],
+    pessoas: [[1301, 998, -4], [1344, 998, -4], [1381, 996, 87], [1248, 1181, 85]] },
+  { id: 'parass', nome: 'Paredão da assistência técnica', tipo: 'Assistência técnica', cat: 'sep', area: 'm', rect: [1381, 733, 1414, 943], processo: null,
+    desc: 'Paredão de vistas da assistência técnica.', maquinas: ['Paredão de vistas'], pessoas: [[1355, 837, 86]] },
+  { id: 'asstec', nome: 'Assistência técnica', tipo: 'Assistência técnica', cat: 'sep', area: 'm', rect: [1698, 310, 1856, 460], processo: null,
+    desc: 'Bancada da assistência técnica e a estante das peças.', maquinas: ['1 bancada', 'Estante de peças'], pessoas: [[1820, 443, 175]] },
+  { id: 'recpint', nome: 'Recebimento da pintura externa', tipo: 'Recebimento', cat: 'sep', area: 'm', rect: [1041, 2270, 1362, 2326], processo: null,
+    desc: 'Paredão onde chegam as peças da pintura externa, entre os dois elevadores.', maquinas: ['Paredão de recebimento'], pessoas: [[1206, 2275, 1]] },
+
+  // ---------- Embalagem ----------
+  { id: 'emb1', nome: 'Embaladora termocontrátil 1', tipo: 'Embalagem', cat: 'emb', area: 'm', rect: [848, 273, 1284, 370], processo: null,
+    desc: 'Fica no fim da linha de montagem, depois da curva e do transfer. A saída é do lado da expedição.',
+    maquinas: ['Esteira de entrada', 'Seladora', 'Túnel de encolhimento', 'Roletes de saída'], pessoas: [[1245, 289, 1], [1245, 354, 179]] },
+  { id: 'emb2', nome: 'Embaladora termocontrátil 2', tipo: 'Embalagem', cat: 'emb', area: 'm', rect: [985, 440, 1318, 530], processo: null,
+    desc: 'Segunda embaladora, abaixo da primeira.', maquinas: ['Mesa de entrada', 'Seladora', 'Túnel de encolhimento', 'Roletes de saída'], pessoas: [[1330, 486, -92]] },
+  { id: 'matemb', nome: 'Material de embalagem', tipo: 'Apoio da embalagem', cat: 'emb', area: 'm', rect: [1049, 545, 1385, 630], processo: null,
+    desc: 'Material de embalagem, bobinas de plástico e a mesa elevadora.', maquinas: ['5 bobinas de plástico', 'Mesa elevadora', 'Bancadas de material', 'Computador', 'Tambor de sucata'], pessoas: [] },
+  { id: 'pemb1', nome: 'Peças para embalagem 1', tipo: 'Pilhas', cat: 'emb', area: 'm', rect: [1062, 735, 1234, 1290], processo: null,
+    desc: 'Trilhos com as peças que esperam a embalagem, perto das embaladoras.', maquinas: ['7 trilhos'], pessoas: [] },
+  { id: 'pemb2', nome: 'Peças para embalagem 2', tipo: 'Pilhas', cat: 'emb', area: 'm', rect: [988, 1395, 1234, 1629], processo: null,
+    desc: 'Segundo grupo de trilhos de peças para embalagem, entre o estrutural UV e o PU.', maquinas: ['7 trilhos'], pessoas: [] },
+
+  // ---------- Expedição ----------
+  { id: 'estexp', nome: 'Estoque da expedição', tipo: 'Porta-pallets', cat: 'exped', area: 'e', rect: [146, 358, 598, 1729], processo: null, vaos: 84,
+    desc: 'Seis fileiras de porta-pallets, em três pares, com um túnel no meio.',
+    maquinas: ['6 fileiras com 14 vãos cada', 'Túnel de passagem'],
+    aviso: 'A planta não informa os níveis de altura (os do 3D são estimados) e só escreve "Túnel" em quatro das seis fileiras.', pessoas: [] },
+  { id: 'recmod', nome: 'Recebimento de módulos', tipo: 'Recebimento', cat: 'exped', area: 'e', rect: [663, 263, 750, 558], processo: null,
+    desc: 'Onde a expedição recebe os módulos. É o único ponto da expedição com uma pessoa desenhada.', maquinas: ['7 conjuntos de volumes'], pessoas: [[764, 539, -94]] },
+  { id: 'sepped', nome: 'Separação por pedido', tipo: 'Separação', cat: 'exped', area: 'e', rect: [674, 612, 1033, 937], processo: null, pallets: 18,
+    desc: 'Pallets separados por pedido.', maquinas: ['18 posições de pallet'], pessoas: [] },
+  { id: 'recpal', nome: 'Recebimento de pallets', tipo: 'Recebimento', cat: 'exped', area: 'e', rect: [712, 1046, 1037, 1265], processo: null, pallets: 17,
+    desc: 'Pallets recebidos, ao lado da passagem que vem da montagem.', maquinas: ['17 posições de pallet'], pessoas: [] },
+  { id: 'pallat', nome: 'Pallets da lateral', tipo: 'Pallets', cat: 'exped', area: 'e', rect: [691, 1463, 721, 1748], processo: null, pallets: 3,
+    desc: 'Três pallets junto à parede da montagem, com as setas apontando para o estoque.', maquinas: ['3 posições de pallet'], aviso: 'Este lugar está sem nome na planta.', pessoas: [] },
+  { id: 'palesp', nome: 'Pallets em espera', tipo: 'Pallets', cat: 'exped', area: 'e', rect: [457, 1758, 636, 2165], processo: null, pallets: 14,
+    desc: 'Duas áreas tracejadas com pallets, entre as docas e a sala da expedição.', maquinas: ['14 posições de pallet'], aviso: 'Estas áreas estão sem nome na planta; "em espera" é uma dedução.', pessoas: [] },
+  { id: 'docas', nome: 'Docas 1 a 4', tipo: 'Carregamento', cat: 'exped', area: 'e', rect: [179, 1817, 290, 2151], processo: null, pallets: 8,
+    desc: 'Quatro posições numeradas junto à parede esquerda, com dois pallets na frente de cada uma.', maquinas: ['4 docas', '8 posições de pallet'],
+    aviso: 'A planta só mostra os números de 1 a 4 ao lado dos portões. "Docas" é uma dedução, e os caminhões do 3D são ilustração.', pessoas: [] },
+  { id: 'admexp', nome: 'Administrativo da expedição', tipo: 'Sala', cat: 'exped', area: 'e', rect: [655, 1965, 722, 2140], processo: null,
+    desc: 'Sala da expedição, com os computadores e a impressora.', maquinas: ['Computadores da expedição', 'Impressora'],
+    aviso: 'A planta não mostra ninguém sentado nesta sala. As mesas do 3D são ilustração.', pessoas: [] },
+  { id: 'tecnica', nome: 'Área da técnica', tipo: 'Área', cat: 'exped', area: 'e', rect: [653, 1785, 722, 1960], processo: null,
+    desc: 'Área tracejada ao lado da sala da expedição.', maquinas: [], pessoas: [] },
+  { id: 'office', nome: 'Estante office', tipo: 'Estoque', cat: 'exped', area: 'e', rect: [1010, 533, 1042, 690], processo: null,
+    desc: 'Estante na parede que divide a expedição da embalagem.', maquinas: ['1 estante'], pessoas: [] },
+
+  // ---------- Almoxarifado ----------
+  { id: 'almox', nome: 'Almoxarifado', tipo: 'Separação', cat: 'almox', area: 'a', rect: [2035, 584, 2184, 923], processo: null,
+    desc: 'Sala com três postos de computador em cima e a bancada de separação embaixo, cercada de estantes.',
+    maquinas: ['3 postos de computador', 'Bancada de separação', '2 carros e carro de cunha', 'Estantes em volta'],
+    aviso: 'A sala está sem título na planta. O nome veio da camada do desenho ("ALMOXARIFADO").',
+    pessoas: [[2053, 627, 175], [2099, 627, 176], [2144, 625, 177], [2067, 781, 82], [2143, 779, -87], [2067, 844, 81], [2143, 842, -88]] },
+  { id: 'receb', nome: 'Recebimento', tipo: 'Recebimento', cat: 'almox', area: 'a', rect: [2036, 398, 2184, 560], processo: null,
+    desc: 'Área tracejada de recebimento, na frente do almoxarifado.', maquinas: [], pessoas: [] },
+  { id: 'ppreto', nome: 'Porta-pallets com túnel', tipo: 'Porta-pallets', cat: 'almox', area: 'a', rect: [2041, 157, 2681, 568], processo: null,
+    desc: 'Seis fileiras marcadas como "Túnel".', maquinas: ['6 fileiras'], aviso: 'A altura e os níveis não estão na planta. Os do 3D são estimados.', pessoas: [] },
+  { id: 'pverm', nome: 'Porta-pallets vermelhos', tipo: 'Porta-pallets', cat: 'almox', area: 'a', rect: [2231, 573, 2681, 918], processo: null,
+    desc: 'Cinco fileiras desenhadas em vermelho, abaixo das fileiras com túnel.', maquinas: ['5 fileiras'],
+    aviso: 'A planta não explica a cor vermelha (pode ser instalação nova ou mudança).', pessoas: [] },
+
+  // ---------- Apoio ----------
+  { id: 'corr', nome: 'Corredor dos transfers', tipo: 'Movimentação', cat: 'apoio', area: 'm', rect: [810, 1640, 1628, 1703], processo: null,
+    desc: 'Corredor central da montagem. Os transfers correm aqui e ligam os trilhos dos dois lados.', maquinas: ['Transfer de 2,5 m', 'Transfer laranja'],
+    pessoas: [[1501, 1672, -94]] },
+  { id: 'elev', nome: 'Elevador da montagem', tipo: 'Apoio', cat: 'apoio', area: 'm', rect: [1462, 2226, 1540, 2308], processo: null,
+    desc: 'Elevador de carga ao lado do recebimento da pintura externa.', maquinas: ['1 elevador'], pessoas: [] },
+  { id: 'elev2', nome: 'Elevador da expedição', tipo: 'Apoio', cat: 'apoio', area: 'e', rect: [622, 2304, 702, 2384], processo: null,
+    desc: 'Elevador de carga ao lado da escada.', maquinas: ['1 elevador'], pessoas: [] },
+  { id: 'manut', nome: 'Manutenção', tipo: 'Apoio', cat: 'apoio', area: 'e', rect: [396, 48, 700, 136], processo: null,
+    desc: 'Sala da manutenção, do lado de fora da parede de cima.', maquinas: [], pessoas: [] },
+];
+
+/* ---------- Escala: 32 px = 1 m (mesma da usinagem: os transfers têm a mesma bitola nas duas plantas) ---------- */
+const PX = 32, X0 = 130, Y0 = 40, PW = 2620, PH = 2344;
+const W = PW / PX, D = PH / PX;
+const mx = px => (px - X0) / PX - W / 2;
+const mz = py => (py - Y0) / PX - D / 2;
+const OP = { base: .34, hover: .5, sel: .62 };
+const bordaMat = {};
+Object.keys(CAT).forEach(k => bordaMat[k] = new THREE.MeshBasicMaterial({ color: CAT[k].cor }));
+const hex = c => '#' + c.toString(16).padStart(6, '0');
+const conta = s => s.pessoas.length;
+
+/* ---------- KPIs e legenda ---------- */
+const soma = a => SETORES.reduce((n, s) => n + (!a || s.area === a ? conta(s) : 0), 0);
+const kpi = (id, v) => document.getElementById(id).textContent = v;
+kpi('kSet', SETORES.length); kpi('kMon', soma('m')); kpi('kExp', soma('e')); kpi('kAlm', soma('a')); kpi('kTot', soma());
+kpi('kPal', SETORES.reduce((n, s) => n + (s.pallets || 0), 0));
+document.getElementById('legend').innerHTML =
+  Object.values(CAT).map(c => `<span class="cat"><i class="dot q" style="background:${hex(c.cor)}"></i>${c.nome}</span>`).join('');
+
+/* ---------- Cena ---------- */
+const view = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, MOBILE ? 1.5 : 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = MOBILE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+view.appendChild(renderer.domElement);
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.style.position = 'absolute';
+labelRenderer.domElement.style.inset = '0';
+labelRenderer.domElement.style.pointerEvents = 'none';
+labelRenderer.domElement.style.zIndex = '1';   // abaixo dos botões, da legenda e da mira
+view.appendChild(labelRenderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xDDE3EA);
+scene.fog = new THREE.Fog(0xDDE3EA, 190, 360);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 700);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.47;
+controls.minDistance = 6;
+controls.maxDistance = 210;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x9aa4b2, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+sun.position.set(35, 65, 26);
+sun.castShadow = true;
+sun.shadow.mapSize.setScalar(MOBILE ? 1024 : 2048);   // 4096 derruba a fluidez em placa de vídeo integrada
+sun.shadow.autoUpdate = false;   // a cena parada não muda; a sombra é recalculada só quando precisa
+Object.assign(sun.shadow.camera, { left: -62, right: 62, top: 58, bottom: -58, near: 1, far: 170 });
+scene.add(sun);
+
+/* ---------- Materiais ---------- */
+const M = {
+  body: new THREE.MeshStandardMaterial({ color: 0xEEF1F4, roughness: .55, metalness: .1 }),
+  grey: new THREE.MeshStandardMaterial({ color: 0x9CA3AF, roughness: .5, metalness: .4 }),
+  dark: new THREE.MeshStandardMaterial({ color: 0x374151, roughness: .6, metalness: .3 }),
+  steel: new THREE.MeshStandardMaterial({ color: 0xC0C6CE, roughness: .3, metalness: .8 }),
+  rubber: new THREE.MeshStandardMaterial({ color: 0x1F2937, roughness: .9 }),
+  glass: new THREE.MeshStandardMaterial({ color: 0xBFDBFE, roughness: .05, metalness: 0, transparent: true, opacity: .28, depthWrite: false }),
+  uv: new THREE.MeshStandardMaterial({ color: 0x7C3AED, emissive: 0x8B5CF6, emissiveIntensity: 1.6 }),
+  red: new THREE.MeshStandardMaterial({ color: 0xDC2626, roughness: .5 }),
+  yellow: new THREE.MeshStandardMaterial({ color: 0xF5C518, roughness: .5 }),
+  blue: new THREE.MeshStandardMaterial({ color: 0x2563EB, roughness: .5 }),
+  orange: new THREE.MeshStandardMaterial({ color: 0xEA580C, roughness: .5 }),
+  wood: new THREE.MeshStandardMaterial({ color: 0xC8A27A, roughness: .8 }),
+  verde: new THREE.MeshStandardMaterial({ color: 0x2F8F5B, roughness: .55 }),
+  tela: new THREE.MeshStandardMaterial({ color: 0x0F172A, emissive: 0x38BDF8, emissiveIntensity: .7 }),
+  filter: new THREE.MeshStandardMaterial({ color: 0xD1D5DB, roughness: 1 }),
+  wall: new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: .9, transparent: true, opacity: .55 }),
+};
+
+/* ---------- Helpers de modelagem ---------- */
+function box(w, h, d, mat, x = 0, y = 0, z = 0, parent) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y + h / 2, z); m.castShadow = true; m.receiveShadow = true;
+  parent && parent.add(m); return m;
+}
+function cyl(r, len, mat, x, y, z, axis = 'y', parent) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 20), mat);
+  if (axis === 'x') m.rotation.z = Math.PI / 2;
+  if (axis === 'z') m.rotation.x = Math.PI / 2;
+  m.position.set(x, y, z); m.castShadow = true; parent && parent.add(m); return m;
+}
+// Transportador de roletes ao longo de Z (comprimento len, largura w), centrado em (x, z)
+function conveyor(parent, x, z, w, len, h = 0.85, color = M.grey) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); parent.add(g);
+  box(0.08, 0.14, len, color, -w / 2, h - 0.14, 0, g);
+  box(0.08, 0.14, len, color, w / 2, h - 0.14, 0, g);
+  const n = Math.max(2, Math.floor(len / 0.22));
+  const rol = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.04, 0.04, w, 10), M.steel, n);
+  const mtx = new THREE.Matrix4(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2));
+  for (let i = 0; i < n; i++) rol.setMatrixAt(i, mtx.compose(new THREE.Vector3(0, h - 0.06, -len / 2 + (i + .5) * len / n), q, new THREE.Vector3(1, 1, 1)));
+  rol.castShadow = true; g.add(rol);
+  for (let k = -len / 2 + 0.3; k <= len / 2; k += 1.6) { box(0.06, h - 0.14, 0.06, M.dark, -w / 2, 0, k, g); box(0.06, h - 0.14, 0.06, M.dark, w / 2, 0, k, g); }
+  return g;
+}
+// Lixadeira de banda larga: corpo alto, janela escura, coletores de pó em cima
+function sander(parent, x, z, w, len, h = 2.1, accent = M.dark) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); parent.add(g);
+  box(w + 0.6, h, len, M.body, 0, 0, 0, g);
+  box(w + 0.62, 0.55, len * 0.8, accent, 0, h * 0.42, 0, g);
+  box(w + 0.62, 0.12, len, M.yellow, 0, 0.82, 0, g);
+  cyl(0.18, 0.8, M.steel, -w * 0.2, h + 0.4, 0, 'y', g);
+  cyl(0.18, 0.8, M.steel, w * 0.2, h + 0.4, 0, 'y', g);
+  box(0.12, 1.2, 0.12, M.dark, w / 2 + 0.55, 0, len / 2 + 0.2, g);
+  box(0.45, 0.4, 0.15, M.dark, w / 2 + 0.55, 1.2, len / 2 + 0.2, g);
+  return g;
+}
+function bench(parent, x, z, w, d, mat = M.wood) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); parent.add(g);
+  box(w, 0.08, d, mat, 0, 0.85, 0, g);
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => box(0.07, 0.85, 0.07, M.dark, a * (w / 2 - .1), 0, b * (d / 2 - .1), g));
+  return g;
+}
+const R = r => ({ x1: mx(r[0]), z1: mz(r[1]), x2: mx(r[2]), z2: mz(r[3]),
+  cx: (mx(r[0]) + mx(r[2])) / 2, cz: (mz(r[1]) + mz(r[3])) / 2, w: (r[2] - r[0]) / PX, d: (r[3] - r[1]) / PX });
+
+
+/* ---------- Atalhos em pixels da planta ---------- */
+// Caixa sobre o retângulo [x1, y1, x2, y2] da planta, com altura h (m), a partir de y0 (m)
+const B = (g, x1, y1, x2, y2, h, mat, y0 = 0) => box((x2 - x1) / PX, h, (y2 - y1) / PX, mat, mx((x1 + x2) / 2), y0, mz((y1 + y2) / 2), g);
+// Esteira de roletes: anda no eixo 'x' ou 'z'
+function esteira(g, x1, y1, x2, y2, eixo = 'z', h = 0.9, cor = M.grey) {
+  const w = (x2 - x1) / PX, d = (y2 - y1) / PX;
+  const c = conveyor(g, mx((x1 + x2) / 2), mz((y1 + y2) / 2), eixo === 'z' ? w : d, eixo === 'z' ? d : w, h, cor);
+  if (eixo === 'x') c.rotation.y = Math.PI / 2;
+  return c;
+}
+// Painel de comando com tela
+function painel(g, x, y, rot = 0) {
+  const p = new THREE.Group(); p.position.set(mx(x), 0, mz(y)); p.rotation.y = rot; g.add(p);
+  box(0.12, 1.1, 0.12, M.dark, 0, 0, 0, p); box(0.55, 0.45, 0.14, M.dark, 0, 1.1, 0, p); box(0.46, 0.34, 0.02, M.tela, 0, 1.15, 0.08, p);
+}
+function mesa(g, x1, y1, x2, y2, mat = M.wood) { bench(g, mx((x1 + x2) / 2), mz((y1 + y2) / 2), (x2 - x1) / PX, (y2 - y1) / PX, mat); }
+
+// Números "sorteados" sempre iguais: o desenho não muda a cada visita
+let semente = 7;
+const sorte = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
+
+// Caixa girada: centro (x, y), largura e fundo em px, ângulo em graus (positivo = sobe para a direita)
+function BG(g, x, y, w, d, ang, h, mat, y0 = 0) { const m = box(w / PX, h, d / PX, mat, mx(x), y0, mz(y), g); m.rotation.y = ang * Math.PI / 180; return m; }
+// Cilindro em pé na posição da planta (raio em px)
+const CIL = (g, x, y, r, h, mat, y0 = 0) => cyl(r / PX, h, mat, mx(x), y0 + h / 2, mz(y), 'y', g);
+const caixaMat = [0xC8A27A, 0xD9B98F, 0xEEF1F4, 0xDDE3EA, 0xB98F63].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: .8 }));
+const deCaixa = () => caixaMat[Math.floor(sorte() * caixaMat.length)];
+// Pallet com volumes embalados
+function pallet(g, x1, y1, x2, y2) {
+  B(g, x1, y1, x2, y2, 0.12, M.wood, 0.02);
+  const deitado = x2 - x1 > y2 - y1, n = 2 + Math.floor(sorte() * 2), L = deitado ? x2 - x1 : y2 - y1;
+  for (let i = 0; i < n; i++) {
+    const a = i * L / n + 1.5, b = (i + 1) * L / n - 1.5, h = .7 + sorte() * .8, m = deCaixa();
+    if (deitado) B(g, x1 + a, y1 + 2, x1 + b, y2 - 2, h, m, .14); else B(g, x1 + 2, y1 + a, x2 - 2, y1 + b, h, m, .14);
+  }
+}
+// Vão de porta-pallet: montantes, longarinas e volumes. tunel = sem nada embaixo
+function vao(g, x1, y1, x2, y2, niveis, cor, tunel, alt, fim) {
+  const deitado = x2 - x1 > y2 - y1, H = niveis * alt + .3;
+  const pes = deitado ? [[x1, y1], [x1, y2 - 3]] : [[x1, y1], [x2 - 3, y1]];
+  if (fim) pes.push(...(deitado ? [[x2 - 3, y1], [x2 - 3, y2 - 3]] : [[x1, y2 - 3], [x2 - 3, y2 - 3]]));
+  pes.forEach(([x, y]) => B(g, x, y, x + 3, y + 3, H, cor));
+  for (let n = 0; n < niveis; n++) {
+    if (tunel && n < 2) continue;
+    const y0 = n * alt + (n ? 0 : .06);
+    if (n) { if (deitado) [y1, y2 - 2].forEach(y => B(g, x1, y, x2, y + 2, .1, M.orange, y0)); else [x1, x2 - 2].forEach(x => B(g, x, y1, x + 2, y2, .1, M.orange, y0)); }
+    const L = (deitado ? x2 - x1 : y2 - y1) - 6;
+    for (let i = 0; i < 2; i++) {
+      if (sorte() < .2) continue;
+      const a = 3 + i * L / 2 + 1.5, b = 3 + (i + 1) * L / 2 - 1.5, h = .6 + sorte() * .55, m = deCaixa();
+      if (deitado) B(g, x1 + a, y1 + 3, x1 + b, y2 - 3, h, m, y0 + .1); else B(g, x1 + 3, y1 + a, x2 - 3, y1 + b, h, m, y0 + .1);
+    }
+  }
+}
+// Estante com prateleiras e peças
+function estante(g, x1, y1, x2, y2, h = 1.8, mat = M.filter) {
+  const deitado = x2 - x1 > y2 - y1, L = deitado ? x2 - x1 : y2 - y1, n = Math.max(1, Math.round(L / 48));
+  for (let i = 0; i <= n; i++) { const p = i * (L - 2) / n; if (deitado) B(g, x1 + p, y1, x1 + p + 2, y2, h, M.grey); else B(g, x1, y1 + p, x2, y1 + p + 2, h, M.grey); }
+  const niveis = Math.max(2, Math.round(h / .6));
+  for (let k = 0; k < niveis; k++) {
+    const y0 = .12 + k * (h - .1) / niveis;
+    B(g, x1, y1, x2, y2, .04, M.grey, y0);
+    for (let i = 0; i < n; i++) {
+      if (sorte() < .2) continue;
+      const a = i * L / n + 4, b = (i + .55 + sorte() * .4) * L / n - 2, e = .15 + sorte() * .22, m = sorte() < .5 ? mat : deCaixa();
+      if (deitado) B(g, x1 + a, y1 + 3, x1 + b, y2 - 3, e, m, y0 + .04); else B(g, x1 + 3, y1 + a, x2 - 3, y1 + b, e, m, y0 + .04);
+    }
+  }
+}
+// Cavalete de vidros: chapas em pé
+function cavaleteVidro(g, x1, y1, x2, y2) {
+  const deitado = x2 - x1 > y2 - y1, L = deitado ? x2 - x1 : y2 - y1, n = Math.max(1, Math.round(L / 55));
+  B(g, x1, y1, x2, y2, .15, M.dark, .05);
+  for (let i = 0; i < n; i++) {
+    const a = i * L / n + 3, b = (i + 1) * L / n - 3;
+    for (let k = 0; k < 4; k++) {
+      const h = 1.3 + sorte() * .5;
+      if (deitado) B(g, x1 + a, y1 + 4 + k * 6, x1 + b, y1 + 5.2 + k * 6, h, M.glass, .2); else B(g, x1 + 4 + k * 5.4, y1 + a, x1 + 5.2 + k * 5.4, y1 + b, h, M.glass, .2);
+    }
+    if (deitado) B(g, x1 + a - 3, y1, x1 + a - 1, y2, 1.4, M.grey); else B(g, x1, y1 + a - 3, x2, y1 + a - 1, 1.4, M.grey);
+  }
+}
+// Bancada com peça em cima
+function banca(g, x1, y1, x2, y2, peca = M.body) {
+  mesa(g, x1, y1, x2, y2);
+  if (peca) { const w = x2 - x1, d = y2 - y1; B(g, x1 + w * .2, y1 + d * .2, x1 + w * .75, y1 + d * .75, .05, peca, .93); }
+}
+// Monitor em cima da mesa
+function pc(g, x, y, rot = 0, h = .93) {
+  const p = new THREE.Group(); p.position.set(mx(x), h, mz(y)); p.rotation.y = rot; g.add(p);
+  box(.5, .32, .04, M.dark, 0, .1, 0, p); box(.46, .28, .01, M.tela, 0, .12, .03, p); box(.06, .12, .06, M.dark, 0, 0, 0, p);
+}
+// Balcão fechado com tampo
+function balcao(g, x1, y1, x2, y2, h = .88) { B(g, x1 + 1, y1 + 1, x2 - 1, y2 - 1, h, M.filter); B(g, x1, y1, x2, y2, .05, M.wood, h); }
+function carrinho(g, x1, y1, x2, y2, cheio = true, h = 1.0) {
+  B(g, x1, y1, x2, y2, .06, M.blue, .18);
+  [[x1, y1], [x2 - 2, y1], [x1, y2 - 2], [x2 - 2, y2 - 2]].forEach(([x, y]) => { B(g, x, y, x + 2, y + 2, h, M.steel, .18); B(g, x, y, x + 2, y + 2, .14, M.rubber, .03); });
+  if (cheio) for (let i = 0; i < 3; i++) B(g, x1 + 3, y1 + 3, x2 - 3, y2 - 3, .2, i % 2 ? M.wood : M.body, .26 + i * .26);
+}
+const tambor = (g, x, y) => { CIL(g, x, y, 9, .9, M.blue); CIL(g, x, y, 9.5, .05, M.dark, .9); };
+// Embaladora termocontrátil: roletes de saída (xs a xr), túnel de calor (xa a xb), seladora (xp) e mesa de entrada (até xd)
+function embaladora(g, xs, xr, xa, xb, xd, y1, y2, xp) {
+  esteira(g, xs, y1, xr, y2, 'x', .8, M.orange);
+  B(g, xr, y1 + 1, xd, y2 - 1, .74, M.dark); B(g, xr, y1 + 2, xd, y2 - 2, .06, M.rubber, .74);
+  B(g, xa, y1 - 7, xb, y1 - 1, 1.95, M.body); B(g, xa, y2 + 1, xb, y2 + 7, 1.95, M.body);
+  B(g, xa, y1 - 7, xb, y2 + 7, .45, M.body, 1.75); B(g, xa - .5, y1 - 7.5, xb + .5, y2 + 7.5, .14, M.red, 1.95);
+  [.3, .7].forEach(f => cyl(.16, .8, M.steel, mx(xa + (xb - xa) * f), 2.6, mz((y1 + y2) / 2), 'y', g));
+  B(g, xp - 5, y1 - 26, xp + 5, y1 - 4, 2.3, M.body); B(g, xp - 5, y2 + 4, xp + 5, y2 + 26, 2.3, M.body);
+  B(g, xp - 5, y1 - 26, xp + 5, y2 + 26, .3, M.yellow, 2.2); B(g, xp - 2, y1, xp + 2, y2, .14, M.red, 1.75);
+  [y1 - 18, y2 + 18].forEach(y => { B(g, xp + 6, y - 4, xp + 40, y + 4, .9, M.grey); cyl(.2, 1.1, M.filter, mx(xp + 23), 1.12, mz(y), 'x', g); });   // bobinas de filme
+  painel(g, xa + 8, y2 + 18);
+}
+// Centro de usinagem de perfis: base comprida, mesa e carenagem no meio (lado: 1 = operador embaixo)
+function centroAlu(g, x1, y1, x2, y2, xc, lado) {
+  B(g, x1, y1 + 6, x2, y2 - 6, .75, M.grey); B(g, x1, y1 + 12, x2, y2 - 12, .12, M.steel, .75);
+  for (let x = x1 + 14; x < x2 - 10; x += 26) B(g, x, y1 + 8, x + 5, y2 - 8, .2, M.dark, .87);
+  B(g, xc - 18, y1, xc + 18, y2, 1.5, M.body, .5); B(g, xc - 18.5, y1 - .5, xc + 18.5, y2 + .5, .16, M.blue, 1.75);
+  B(g, xc - 12, lado > 0 ? y2 : y1 - 1, xc + 12, lado > 0 ? y2 + 1 : y1, .5, M.dark, 1.15);
+}
+// Serra de perfil: trilho comprido com cabeçote no meio
+function serraPerfil(g, x1, y1, x2, y2, hx1, hy1, hx2, hy2) {
+  B(g, x1, y1, x2, y2, .12, M.steel, .8); for (let y = y1 + 4; y < y2; y += 45) B(g, x1 + 1, y, x2 - 1, y + 4, .8, M.dark);
+  B(g, hx1, hy1, hx2, hy2, 1.15, M.body); B(g, hx1 + 2, hy1 + 2, hx2 - 2, hy2 - 2, .3, M.orange, 1.15);
+}
+function elevador(g, x1, y1, x2, y2) {
+  [[x1, y1], [x2 - 4, y1], [x1, y2 - 4], [x2 - 4, y2 - 4]].forEach(([x, y]) => B(g, x, y, x + 4, y + 4, 3.4, M.yellow));
+  B(g, x1, y1, x2, y1 + 4, .15, M.yellow, 3.3); B(g, x1, y2 - 4, x2, y2, .15, M.yellow, 3.3); B(g, x1, y1, x1 + 4, y2, .15, M.yellow, 3.3); B(g, x2 - 4, y1, x2, y2, .15, M.yellow, 3.3);
+  B(g, x1 + 6, y1 + 6, x2 - 6, y2 - 6, .16, M.steel, .05);
+}
+
+const verdeMat = new THREE.MeshStandardMaterial({ color: 0x139B48, roughness: .7 });
+const Y_PP = [359, 455.5, 552, 649, 746, 843, 940, 1053, 1150, 1247, 1344, 1441, 1538, 1634.5];   // vãos das fileiras da expedição
+
+/* ---------- Modelos por setor (posições lidas da planta; alturas estimadas) ---------- */
+const MODELOS = {
+  linha(g) {
+    [[421, 1048], [1221, 1322]].forEach(([a, b]) => {
+      B(g, 1438, a, 1468, b, .1, verdeMat, .5); B(g, 1436, a, 1438, b, .18, M.grey, .45); B(g, 1468, a, 1470, b, .18, M.grey, .45);
+      for (let y = a + 10; y < b; y += 50) [1437, 1466].forEach(x => B(g, x, y, x + 3, y + 3, .5, M.dark));
+    });
+    // curva de 90 graus (centro em 1373, 421)
+    const anel = (r1, r2, mat, y, h) => {
+      const s = new THREE.Shape(); s.absarc(0, 0, r2 / PX, 0, Math.PI / 2, false); s.absarc(0, 0, r1 / PX, Math.PI / 2, 0, true);
+      const geo = new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 24 });
+      geo.setIndex([...Array(geo.attributes.position.count).keys()]);   // igual às caixas, para poder juntar as malhas
+      const m = new THREE.Mesh(geo, mat);
+      m.rotation.x = -Math.PI / 2; m.position.set(mx(1373), y, mz(421)); m.castShadow = m.receiveShadow = true; g.add(m);
+    };
+    anel(55, 117, verdeMat, .5, .1); anel(52, 55, M.grey, .45, .18); anel(117, 120, M.grey, .45, .18);
+    [10, 45, 80].forEach(a => [57, 115].forEach(r => { const x = 1373 + Math.cos(a / 57.3) * r, y = 421 - Math.sin(a / 57.3) * r; B(g, x - 1.5, y - 1.5, x + 1.5, y + 1.5, .5, M.dark); }));
+    carrinho(g, 1473, 546, 1492, 586); carrinho(g, 1472, 727, 1491, 767);
+    [842, 865, 887, 910].forEach(y => { B(g, 1474, y, 1486, y + 22, .1, M.dark); for (let i = 0; i < 4; i++) B(g, 1476, y + 2 + i * 5, 1484, y + 4 + i * 5, 1.9, M.steel, .1); });
+  },
+  prensa(g) {
+    B(g, 1438, 1048, 1468, 1221, .1, verdeMat, .5);
+    [[1411, 1427], [1480, 1496]].forEach(([a, b]) => { B(g, a, 1050, b, 1219, .9, M.grey); [1052, 1126, 1203].forEach(y => B(g, a, y, b, y + 14, 2.5, M.body)); });
+    [1052, 1126, 1203].forEach(y => B(g, 1411, y, 1496, y + 14, .35, M.body, 2.3));
+    B(g, 1426, 1062, 1481, 1207, .25, M.blue, 1.95);
+    [1085, 1170].forEach(y => cyl(.14, .5, M.steel, mx(1453), 2.35, mz(y), 'y', g));
+    B(g, 1498, 1158, 1513, 1221, 1.0, M.grey); painel(g, 1488, 1231);
+  },
+  pilhas(g) { mesa(g, 1447, 1363, 1463, 1382, M.steel); pc(g, 1455, 1372); },
+  prepmod(g) {
+    banca(g, 1473, 1765, 1502, 1861); banca(g, 1473, 1861, 1502, 1956); banca(g, 1464, 1956, 1502, 2082);
+    estante(g, 1503, 1731, 1523, 1794); estante(g, 1503, 1794, 1521, 2082);
+  },
+  sepmod(g) { estante(g, 1608, 1715, 1627, 1813, 1.8, M.wood); banca(g, 1602, 1814, 1629, 1894); mesa(g, 1612, 1899, 1629, 1917); pc(g, 1620, 1908, -Math.PI / 2); balcao(g, 1607, 1921, 1629, 2080); },
+  bancmont(g) {
+    estante(g, 1556, 834, 1576, 928, 1.8, M.wood); estante(g, 1607, 834, 1629, 932, 1.8, M.wood);
+    banca(g, 1599, 932, 1629, 1059); B(g, 1606, 1028, 1622, 1062, .45, M.verde, .93); carrinho(g, 1544, 963, 1565, 1027); carrinho(g, 1535, 850, 1556, 913, false);
+  },
+  gavint(g) { [1269, 1359, 1449, 1538].forEach((y, i) => { banca(g, 1603, y, 1629, y + 89, i ? M.wood : null); if (!i) for (let k = 0; k < 6; k++) B(g, 1607, 1280 + k * 12, 1625, 1281 + k * 12, .7, M.glass, .93); }); },
+  gavmont(g) {
+    carrinho(g, 1526, 478, 1547, 541); [515, 541, 567].forEach(y => carrinho(g, 1563, y, 1626, y + 21)); carrinho(g, 1535, 1269, 1598, 1290);
+    [[1552, 640], [1552, 702], [1605, 640], [1605, 702]].forEach(([x, y]) => estante(g, x, y, x + 21, y + 62, 1.8, M.wood));
+  },
+  carvaz(g) { [1075, 1100, 1184, 1209].forEach(y => carrinho(g, 1563, y, 1626, y + 21, false)); },
+  portas1(g) { [[528, 584], [641, 698]].forEach(([a, b]) => banca(g, 1772, a, 1866, b)); },
+  embport(g) { banca(g, 1775, 755, 1863, 796, M.filter); cyl(.16, 1.2, M.filter, mx(1840), 1.1, mz(764), 'x', g); },
+  portas2(g) { [866, 964, 1062].forEach(y => banca(g, 1773, y, 1856, y + 51)); mesa(g, 1766, 1145, 1863, 1178, M.steel); [1150, 1158, 1166].forEach(y => B(g, 1770, y, 1860, y + 3, .06, M.steel, .93)); },
+  perfport(g) { estante(g, 1699, 505, 1731, 819, 2, M.steel); },
+  comport(g) { estante(g, 1699, 890, 1731, 1178, 2); mesa(g, 1699, 866, 1731, 886, M.steel); pc(g, 1707, 876, Math.PI / 2); },
+  cqport(g) { estante(g, 1897, 524, 1921, 819, 2, M.body); estante(g, 1923, 504, 1949, 819, 2, M.body); mesa(g, 1897, 504, 1921, 523, M.steel); pc(g, 1912, 514); },
+  moldura(g) { estante(g, 1896, 863, 1921, 1178, 2, M.steel); cavaleteVidro(g, 1923, 863, 1949, 1178); },
+  recvid(g) { cavaleteVidro(g, 1895, 253, 1921, 460); cavaleteVidro(g, 1923, 253, 1949, 460); },
+  led(g) { banca(g, 1774, 278, 1856, 329, null); [290, 300, 312].forEach(y => B(g, 1782, y, 1846, y + 1.5, .03, M.uv, .94)); },
+  prat(g) { banca(g, 1776, 1763, 1859, 1815, M.wood); mesa(g, 1769, 1852, 1866, 1885, M.steel); [1858, 1866, 1874].forEach(y => B(g, 1773, y, 1862, y + 3, .06, M.steel, .93)); banca(g, 1776, 1923, 1859, 1974, M.wood); },
+  comprat(g) { estante(g, 1897, 1777, 1922, 1939, 2); cavaleteVidro(g, 1924, 1777, 1950, 1939); },
+  pronta(g) { estante(g, 1700, 1798, 1732, 1939, 2, M.wood); mesa(g, 1700, 1777, 1716, 1796, M.steel); pc(g, 1708, 1786, Math.PI / 2); },
+  persport(g) {
+    mesa(g, 1186, 1715, 1205, 1740); mesa(g, 1186, 1740, 1202, 1759, M.steel); pc(g, 1194, 1750, Math.PI / 2);
+    [1759, 1823, 1887, 1951].forEach(y => banca(g, 1186, y, 1212, y + 63)); pc(g, 1194, 1860, Math.PI / 2); balcao(g, 1186, 2058, 1208, 2100);
+    mesa(g, 1343, 1773, 1359, 1789, M.steel); pc(g, 1352, 1781, -Math.PI / 2); balcao(g, 1334, 1789, 1359, 1864); balcao(g, 1329, 1864, 1359, 1890); banca(g, 1330, 1890, 1359, 1995); banca(g, 1330, 1995, 1359, 2100);
+  },
+  carport(g) { [[1486, 271], [1555, 271], [1486, 314], [1555, 314], [1555, 359]].forEach(([x, y]) => { B(g, x, y, x + 48, y + 31, .1, M.blue, .16); B(g, x, y, x + 48, y + 2, 1.5, M.steel, .2); for (let i = 0; i < 8; i++) B(g, x + 3 + i * 5.6, y + 5, x + 5 + i * 5.6, y + 30, 1.7, i % 3 ? M.body : M.wood, .26); }); },
+  tapec(g) {
+    banca(g, 1773, 1346, 1855, 1390, M.wood); banca(g, 1786, 1449, 1838, 1477, M.wood); banca(g, 1773, 1528, 1855, 1578, M.wood);
+    mesa(g, 1885, 1346, 1935, 1361); mesa(g, 1885, 1393, 1935, 1408);
+    [1453, 1503, 1552].forEach(y => { mesa(g, 1902, y, 1940, y + 18, M.filter); B(g, 1912, y + 10, 1932, y + 14, .12, M.body, 1.2); B(g, 1928, y + 9, 1933, y + 15, .35, M.body, .93); B(g, 1911, y + 10, 1914, y + 14, .27, M.dark, .95); });
+    cyl(.14, 1.3, M.red, mx(1910), 1.06, mz(1353), 'x', g); tambor(g, 1941, 1439);
+  },
+  orggav(g) { mesa(g, 1698, 1222, 1751, 1246); estante(g, 1773, 1222, 1804, 1253, 1.5); banca(g, 1804, 1222, 1869, 1258, M.wood); banca(g, 1869, 1222, 1951, 1267, M.wood); mesa(g, 1936, 1268, 1951, 1317); estante(g, 1804, 1295, 1861, 1314, 1.2); },
+  pcouro(g) { estante(g, 1699, 1386, 1726, 1628, 2, M.wood); mesa(g, 1699, 1366, 1726, 1385, M.steel); pc(g, 1710, 1375, Math.PI / 2); },
+  laser(g) {
+    B(g, 1848, 1637, 1895, 1703, .95, M.body); B(g, 1847, 1636, 1896, 1704, .12, M.red, .8); B(g, 1852, 1642, 1891, 1698, .18, M.glass, .95); B(g, 1850, 1664, 1893, 1670, .25, M.dark, .97);
+    cyl(.14, .9, M.steel, mx(1888), 1.5, mz(1640), 'y', g);
+    banca(g, 1756, 1645, 1800, 1714, M.wood); mesa(g, 1805, 1662, 1827, 1701); mesa(g, 1862, 1621, 1896, 1634, M.steel); pc(g, 1879, 1627); mesa(g, 1847, 1706, 1866, 1718, M.steel); pc(g, 1856, 1712, Math.PI); tambor(g, 1852, 1626);
+    B(g, 1912, 1640, 1916, 1700, 1.1, M.blue); [1639, 1699].forEach(y => B(g, 1903, y, 1925, y + 3, .12, M.blue));
+  },
+  pendura(g) { B(g, 2692, 136, 2695, 531, .08, M.red, 2.2); for (let y = 140; y < 531; y += 65) B(g, 2692, y, 2695, y + 3, 2.2, M.red); for (let i = 0; i < 18; i++) if (sorte() > .25) B(g, 2690, 146 + i * 21, 2697, 148 + i * 21, 1.5, i % 3 ? M.wood : M.dark, .7); },
+  usialu(g) {
+    centroAlu(g, 2110, 1070, 2261, 1120, 2168, 1); B(g, 2261, 1089, 2286, 1106, .8, M.grey); centroAlu(g, 2110, 1204, 2261, 1254, 2205, -1); B(g, 2086, 1219, 2110, 1235, .8, M.grey);
+    painel(g, 2118, 1127); painel(g, 2253, 1197, Math.PI); mesa(g, 2107, 1146, 2265, 1178, M.steel); [1150, 1158, 1166].forEach(y => B(g, 2112, y, 2260, y + 3, .06, M.grey, .93));
+    [1057, 1126].forEach(y => estante(g, 2033, y, 2063, y + 57, 1.6, M.steel)); [[2183, 2230], [2241, 2288]].forEach(([a, b]) => mesa(g, a, 1000, b, 1025)); mesa(g, 2285, 1114, 2316, 1176);
+    [[2289, 2320], [2324, 2347], [2350, 2396]].forEach(([a, b]) => B(g, a, 965, b, 980, 1.1, M.grey)); cyl(.2, .6, M.blue, mx(2386), 1.35, mz(974), 'x', g);
+    serraPerfil(g, 2351, 1043, 2361, 1273, 2345, 1127, 2361, 1150); serraPerfil(g, 2392, 1091, 2397, 1239, 2375, 1134, 2415, 1150); serraPerfil(g, 2513, 1010, 2523, 1266, 2513, 1122, 2532, 1140);
+    B(g, 2363, 1182, 2380, 1254, .85, M.grey); mesa(g, 2385, 1073, 2404, 1088, M.steel); pc(g, 2394, 1080, Math.PI);
+    mesa(g, 2444, 1067, 2482, 1152); mesa(g, 2444, 1152, 2482, 1240); cyl(.22, 1.35, M.blue, mx(2463), 1.1, mz(1250), 'x', g); [2440, 2484].forEach(x => B(g, x, 1247, x + 2, 1253, 1.1, M.dark));
+    [2417, 2449, 2482].forEach(x => B(g, x, 967, x + 31, 1004, 1.2, M.filter));
+    mesa(g, 2547, 984, 2585, 1145, M.steel); estante(g, 2551, 1184, 2580, 1248, 1.5, M.steel); tambor(g, 2556, 1160); tambor(g, 2577, 1160);
+    B(g, 2624, 1007, 2649, 1196, .85, M.grey); B(g, 2626, 1033, 2649, 1047, .6, M.orange, .85); mesa(g, 2607, 1033, 2623, 1047, M.steel);
+    B(g, 2684, 984, 2700, 1006, 1.2, M.grey); B(g, 2675, 1021, 2700, 1053, .9, M.body); CIL(g, 2688, 1037, 12, .5, M.steel, .9); B(g, 2683, 1067, 2700, 1125, 1.1, M.filter);
+    B(g, 2059, 1273, 2122, 1296, .85, M.steel); CIL(g, 2090, 1284, 11, .12, M.dark, .86); B(g, 2084, 1282, 2097, 1286, .4, M.orange, .95);
+  },
+  estalu(g) {
+    [1330, 1410, 1490, 1570, 1640].forEach(y => { for (let x = 2075; x < 2560; x += 125) {
+      [x, x + 112].forEach(q => B(g, q, y, q + 3, y + 22, 2, M.blue));
+      for (let k = 0; k < 4; k++) { B(g, x, y + 1, x + 115, y + 21, .05, M.blue, .3 + k * .48); for (let i = 0; i < 4; i++) if (sorte() > .2) B(g, x - 4, y + 2 + i * 5, x + 119, y + 5 + i * 5, .1 + sorte() * .1, sorte() < .3 ? M.dark : M.steel, .35 + k * .48); }
+    } });
+  },
+  perfprod(g) { estante(g, 2640, 1365, 2668, 1676, 2, M.steel); estante(g, 2672, 1365, 2700, 1676, 2, M.steel); },
+  prepalu(g) {
+    banca(g, 2040, 1683, 2116, 1709, M.steel); cavaleteVidro(g, 2190, 1683, 2379, 1713); banca(g, 2273, 1739, 2336, 1761, M.steel); mesa(g, 2049, 1758, 2075, 1790);
+    BG(g, 2308, 1802, 158, 31, 5.9, .9, M.grey); for (let i = 0; i < 5; i++) BG(g, 2308, 1791 + i * 5.5, 152, 3, 5.9, .08, M.steel, .9 + (i % 2) * .05);
+  },
+  pintalu(g) {
+    // duas cabines com filtro no fundo e exaustor em cima
+    [[2147, 1974, 125, 37], [2353, 1953, 98, 37]].forEach(([x, y, w, d]) => {
+      BG(g, x, y + 12, w, 12, 5.9, 2.4, M.body); BG(g, x, y + 5, w - 6, 2, 5.9, 1.8, M.filter, .3); BG(g, x, y, w, d, 5.9, .12, M.body, 2.4);
+      [-1, 1].forEach(s => BG(g, x + s * (w / 2 - 2), y - s * (w / 2 - 2) * .103, 3, d, 5.9, 2.4, M.body)); CIL(g, x + 2, y, 14, .5, M.steel, 2.5); CIL(g, x + 2, y, 7, 1.2, M.grey, 2.9);
+    });
+    BG(g, 2140, 2011, 148, 18, 5.9, .9, M.grey); BG(g, 2352, 1989, 100, 18, 5.9, .9, M.grey); BG(g, 2060, 1926, 34, 91, 5.9, 1.1, M.filter);
+    [2150, 2350].forEach(x => { B(g, x - 35, 1893, x + 35, 1895, .05, M.yellow, 1.9); for (let i = 0; i < 7; i++) B(g, x - 32 + i * 10, 1893, x - 30 + i * 10, 1895, 1.4, i % 2 ? M.dark : M.steel, .5); });
+  },
+  confvist(g) { BG(g, 2411, 1834, 28, 234, 5.9, 2.2, M.filter); for (let i = 0; i < 9; i++) BG(g, 2413 + (i - 4) * 2.5, 1834 + (i - 4) * 25, 28, 20, 5.9, 1.7, i % 2 ? M.body : M.wood, .3); BG(g, 2421, 1974, 16, 42, 5.9, .9, M.steel); },
+  paredvis(g) {
+    BG(g, 2303, 2131, 338, 24, 5.9, 2.2, M.filter); for (let i = 0; i < 13; i++) BG(g, 2303 + (i - 6) * 25, 2129 - (i - 6) * 2.6, 20, 24, 5.9, 1.7, i % 3 ? M.body : M.wood, .3);
+    BG(g, 2521, 2110, 78, 16, 5.9, .9, M.wood); B(g, 2061, 2146, 2081, 2163, .9, M.grey); pc(g, 2071, 2154, Math.PI);
+    BG(g, 1904, 2185, 306, 32, 5.9, .9, M.filter);   // balcão sem nome, à esquerda do paredão
+  },
+  estuv(g) { [[885, 1410], [914, 1410], [885, 1524], [914, 1524]].forEach(([x, y]) => banca(g, x, y, x + 29, y + 95)); B(g, 885, 1505, 943, 1524, .9, M.grey); pc(g, 904, 1514, -Math.PI / 2); pc(g, 924, 1514, Math.PI / 2); B(g, 904, 1398, 924, 1410, 1.2, M.filter); },
+  estpu(g) {
+    banca(g, 1270, 1369, 1297, 1425); banca(g, 1269, 1425, 1297, 1509); banca(g, 1269, 1528, 1297, 1613); B(g, 1281, 1509, 1297, 1528, .9, M.grey); pc(g, 1290, 1518, -Math.PI / 2);
+    estante(g, 1298, 1351, 1316, 1394, 1.6); estante(g, 1298, 1394, 1324, 1491, 1.6); estante(g, 1298, 1491, 1316, 1628, 1.6);
+  },
+  estass(g) { banca(g, 739, 1324, 768, 1420); banca(g, 739, 1420, 768, 1515); B(g, 739, 1515, 768, 1534, .9, M.grey); pc(g, 746, 1524, Math.PI / 2); banca(g, 739, 1534, 768, 1628); banca(g, 739, 1629, 768, 1715); banca(g, 739, 1715, 768, 1802); balcao(g, 739, 1802, 767, 1908); estante(g, 729, 1908, 785, 2128, 1.6); },
+  confass(g) {
+    banca(g, 1267, 1013, 1395, 1033); balcao(g, 1395, 969, 1414, 1033); estante(g, 1297, 1034, 1393, 1052, 1.5); mesa(g, 1267, 1033, 1297, 1082); banca(g, 1264, 1082, 1297, 1266);
+    B(g, 1281, 1266, 1297, 1285, .9, M.grey); pc(g, 1288, 1275, -Math.PI / 2); balcao(g, 1281, 1285, 1297, 1365); estante(g, 1298, 1053, 1316, 1350, 1.6); estante(g, 1395, 1073, 1411, 1229, 1.6);
+  },
+  parass(g) { estante(g, 1381, 733, 1414, 943, 2.2, M.body); },
+  asstec(g) { banca(g, 1774, 377, 1856, 428); estante(g, 1698, 328, 1729, 460, 1.8); B(g, 1699, 262, 1724, 309, 1.5, M.filter); },
+  recpint(g) { BG(g, 1202, 2299, 322, 18, 6, 2.1, M.filter); for (let i = 0; i < 11; i++) BG(g, 1202 + (i - 5) * 28, 2297 - (i - 5) * 2.9, 22, 20, 6, 1.6, i % 2 ? M.body : M.wood, .3); },
+  emb1(g) { embaladora(g, 848, 965, 993, 1065, 1197, 298, 345, 1134); B(g, 1197, 301, 1284, 343, .1, verdeMat, .72); B(g, 1199, 303, 1282, 341, .7, M.dark); esteira(g, 1289, 304, 1368, 339, 'x', .72, M.red); },
+  emb2(g) { embaladora(g, 985, 1079, 1097, 1169, 1317, 463, 510, 1254); B(g, 1191, 532, 1230, 552, .85, M.grey); B(g, 1191, 538, 1230, 547, .12, M.blue, .85); },
+  matemb(g) {
+    [[1052, 539], [1052, 552], [1052, 565], [1064, 545], [1064, 558]].forEach(([x, y]) => CIL(g, x, y, 6, 1.1, M.filter)); estante(g, 1049, 575, 1070, 626, 1.5); mesa(g, 1114, 607, 1208, 626); cyl(.16, 2, M.wood, mx(1160), 1.1, mz(616), 'x', g);
+    B(g, 1254, 541, 1268, 561, 1.4, M.grey); mesa(g, 1254, 562, 1270, 621); pc(g, 1262, 568, Math.PI / 2); banca(g, 1284, 550, 1343, 576, M.filter); tambor(g, 1310, 590);
+    B(g, 1364, 543, 1382, 622, .12, M.yellow, .75); B(g, 1366, 546, 1380, 619, .15, M.dark); [560, 600].forEach(y => B(g, 1369, y, 1377, y + 6, .6, M.steel, .15));
+  },
+  estexp(g) { [146.5, 196.5, 334.5, 384.5, 522.5, 572.5].forEach(x => Y_PP.forEach((y, i) => vao(g, x, y, x + 25, y + (i === 6 ? 113 : 96.5), 3, M.blue, i === 6, 1.5, i === 13))); },
+  recmod(g) {
+    [[664, 265], [664, 309], [664, 359], [664, 405], [664, 451], [664, 497], [717, 519]].forEach(([x, y]) => {
+      B(g, x, y, x + 34, y + 38, .12, M.wood, .02);
+      [[1, 1, 18, 20, 1.1], [20, 1, 32, 22, .8], [1, 22, 18, 36, .7], [20, 24, 33, 36, 1]].forEach(([a, b, c, d, h]) => B(g, x + a, y + b, x + c, y + d, h, deCaixa(), .14));
+    });
+  },
+  sepped(g) { [612, 657, 702, 748, 789, 832, 872, 908].forEach(y => pallet(g, 676, y, 761, y + 28)); [816, 851].forEach(x => [650, 749, 848].forEach(y => pallet(g, x, y, x + 28, y + 85))); [969, 1004].forEach(x => [749, 848].forEach(y => pallet(g, x, y, x + 28, y + 85))); },
+  recpal(g) { [750, 851, 952].forEach(x => [1046, 1093, 1142, 1188, 1236].forEach(y => pallet(g, x, y, x + 85, y + 28))); [1084, 1178].forEach(y => pallet(g, 712, y, 740, y + 85)); },
+  pallat(g) { [1463, 1562, 1663].forEach(y => pallet(g, 692, y, 720, y + 85)); },
+  palesp(g) { [540, 587].forEach(x => [1758, 1867].forEach(y => pallet(g, x, y, x + 28, y + 85))); [[457, 1994], [495, 1992], [532, 1990], [570, 1988], [608, 1985]].forEach(([x, y]) => { pallet(g, x, y, x + 28, y + 84); pallet(g, x, y + 86, x + 28, y + 170); }); },
+  docas(g) {
+    [[179, 1817], [184, 1856], [183, 1901], [187, 1942], [192, 1992], [196, 2035], [200, 2077], [205, 2122]].forEach(([x, y]) => pallet(g, x, y, x + 85, y + 28));
+    // portões na parede inclinada
+    [1851, 1938, 2025, 2112].forEach(y => { const x = 153 + (y - 1808) * .0886; BG(g, x, y, 5, 70, 5.1, 3, M.blue); BG(g, x, y, 12, 76, 5.1, .25, M.yellow, 3); });
+  },
+  admexp(g) { [2010, 2055, 2100].forEach(y => { mesa(g, 668, y, 690, y + 38); pc(g, 676, y + 18, Math.PI / 2); }); B(g, 689, 1965, 720, 1988, .7, M.filter); B(g, 694, 1969, 715, 1984, .4, M.dark, .7); },
+  office(g) { estante(g, 1010, 533, 1039, 690, 2.2, M.filter); },
+  almox(g) {
+    balcao(g, 2035, 584, 2163, 609); [2053, 2099, 2144].forEach(x => pc(g, x, 597));
+    banca(g, 2082, 747, 2129, 872, null); for (let i = 0; i < 8; i++) B(g, 2086 + (i % 2) * 22, 752 + (i >> 1) * 29, 2102 + (i % 2) * 22, 770 + (i >> 1) * 29, .18, i % 3 ? M.blue : M.red, .93);
+    carrinho(g, 2075, 683, 2106, 705); carrinho(g, 2106, 683, 2138, 705); carrinho(g, 2091, 713, 2120, 738, false);
+    for (let i = 0; i < 7; i++) estante(g, 2037, 678 + i * 29.5, 2048, 707 + i * 29.5, 1.9, M.blue); for (let i = 0; i < 6; i++) estante(g, 2173, 711 + i * 29.4, 2184, 739 + i * 29.4, 1.9, M.blue);
+    [2070, 2099, 2128].forEach(x => estante(g, x, 911, x + 29, 922, 1.9, M.blue));
+  },
+  ppreto(g) {
+    const XS = [2041, 2082, 2156.5, 2231, 2305.5, 2380, 2454.5, 2529, 2603.5, 2678];
+    [[157, 0], [253, 0], [292, 0], [399, 2], [438, 2], [535, 2]].forEach(([y, k]) => { for (let i = k; i < 9; i++) vao(g, k && i === k ? 2190 : XS[i], y, XS[i + 1], y + 32, 2, M.dark, false, 1.5, i === 8); });
+  },
+  pverm(g) {
+    const XS = [2231, 2305.5, 2380, 2454.5, 2529, 2603.5, 2678];
+    [573, 652, 730, 808, 887].forEach((y, l) => { for (let i = 0; i < 6; i++) if (i !== 2 || l === 4) vao(g, XS[i], y, XS[i + 1], y + 32, 2, M.red, false, 1.5, i === 1 || i === 5); });
+  },
+  elev(g) { elevador(g, 1464, 2226, 1536, 2308); },
+  elev2(g) { elevador(g, 626, 2306, 698, 2380); },
+};
+
+/* ---------- Piso, paredes e pilares ---------- */
+/* Chão de concreto: a imagem da planta vira só as linhas suaves sobre o concreto.
+   Dentro do galpão: concreto com leve textura; fora: asfalto; corredores com faixas amarelas. */
+const CONCRETO = [190, 193, 197], ASFALTO = [128, 134, 142], LINHA = 0.36;   // LINHA: força das linhas da planta
+const GALPAO = [[130, 141], [2706, 141], [2706, 1766], [2634, 1766], [2664, 2104], [1575, 2217], [1545, 2312], [1462, 2318], [1438, 2287], [972, 2336], [966, 2278], [812, 2292],
+  [740, 2310], [704, 2384], [620, 2384], [726, 2265], [726, 2146], [460, 2177], [478, 2314], [203, 2346], [153, 1808], [130, 1806]];   // contorno do galpão (px da planta)
+// faixas amarelas: bordas dos corredores desenhadas na planta [x1, y1, x2, y2]
+const FAIXAS = [
+  [130, 252, 1630, 252], [1630, 252, 1630, 2084], [717, 2177, 1632, 2083],
+  [1696, 252, 1953, 252], [1696, 252, 1696, 1180], [1953, 252, 1953, 1180], [1696, 1180, 1953, 1180],
+  [1696, 1220, 1953, 1220], [1696, 1220, 1696, 2077], [1953, 1220, 1953, 2050], [1696, 2077, 1953, 2050],
+  [2026, 250, 2026, 2043], [2026, 2043, 2652, 1979], [726, 2265, 2661, 2067],
+];
+function pintaChao(img, comLinhas) {
+  const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+  const cx = cv.getContext('2d', { willReadFrequently: true }), s = img.width / PW;   // px da textura por px da planta
+  // máscara do galpão
+  cx.fillStyle = '#000'; cx.fillRect(0, 0, cv.width, cv.height); cx.fillStyle = '#fff'; cx.beginPath();
+  GALPAO.forEach(([x, y]) => cx.lineTo((x - X0) * s, (y - Y0) * s)); cx.fill();
+  const masc = cx.getImageData(0, 0, cv.width, cv.height).data;
+  cx.drawImage(img, 0, 0);
+  const id = cx.getImageData(0, 0, cv.width, cv.height), p = id.data, w = cv.width;
+  for (let i = 0, n = 0; i < p.length; i += 4, n++) {
+    const x = n % w, y = (n / w) | 0, base = masc[i] > 127 ? CONCRETO : ASFALTO;
+    const tinta = comLinhas ? 1 - (p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11) / 255 : 0;   // 0 = branco, 1 = preto
+    const k = 1 - tinta * LINHA, ruido = ((Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1) * 7;   // textura de concreto
+    p[i] = base[0] * k + ruido; p[i + 1] = base[1] * k + ruido; p[i + 2] = base[2] * k + ruido;
+  }
+  cx.putImageData(id, 0, 0);
+  // faixas amarelas de demarcação (10 cm)
+  cx.strokeStyle = '#F2C230'; cx.lineWidth = Math.max(2, 0.1 * PX * s); cx.lineCap = 'butt';
+  FAIXAS.forEach(([a, b, c, d]) => { cx.beginPath(); cx.moveTo((a - X0) * s, (b - Y0) * s); cx.lineTo((c - X0) * s, (d - Y0) * s); cx.stroke(); });
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+let tex = null, texLisa = null, planOn = true;
+const corChao = c => new THREE.Color().setRGB(...c.map(v => v / 255), THREE.SRGBColorSpace);
+const floorMat = new THREE.MeshStandardMaterial({ color: corChao(CONCRETO), roughness: .92 });
+new THREE.ImageLoader().load(MOBILE ? 'planta-montagem-m.jpg' : 'planta-montagem.jpg', img => {
+  tex = pintaChao(img, true); texLisa = pintaChao(img, false);
+  floorMat.color.set(0xffffff); floorMat.map = planOn ? tex : texLisa; floorMat.needsUpdate = true;
+  sun.shadow.needsUpdate = true; pedirDesenho();
+});
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), floorMat);
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({ color: corChao(ASFALTO), roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -0.05; ground.receiveShadow = true; scene.add(ground);
+
+/* ---------- Paredes (baixas, para não esconder as máquinas) ---------- */
+const parede = (a, b, c, d, h = 0.9) => {
+  const p = box(Math.hypot(c - a, d - b) / PX + .2, h, 0.2, M.wall, (mx(a) + mx(c)) / 2, 0, (mz(b) + mz(d)) / 2, scene);
+  p.rotation.y = -Math.atan2(d - b, c - a);
+};
+[[130, 143, 870, 143], [1048, 143, 2704, 143], [130, 143, 130, 1806], [2704, 143, 2704, 1766], [2634, 1766, 2704, 1766], [2640, 1800, 2665, 2067],
+ [2664, 2104, 1571, 2217], [972, 2336, 1438, 2287], [203, 2346, 478, 2314], [478, 2314, 460, 2177], [153, 1808, 203, 2346],
+ [396, 46, 396, 141], [700, 46, 700, 141], [396, 46, 700, 43], [2034, 963, 2704, 963], [2035, 181, 2035, 460]].forEach(p => parede(...p));
+// Divisória entre a expedição e a montagem, almoxarifado, estoque e pintura de alumínio
+[[1043, 531, 1043, 941], [1043, 1061, 1043, 1272], [734, 1272, 1043, 1272], [733, 1272, 733, 1300], [732, 1376, 725, 2148], [460, 2177, 726, 2146],
+ [2035, 640, 2035, 940], [2184, 703, 2184, 923], [2035, 923, 2184, 923], [2035, 662, 2157, 662],
+ [2029, 1302, 2606, 1302], [2606, 1302, 2637, 1325], [2637, 1325, 2637, 1679], [2029, 1679, 2637, 1679], [2029, 1302, 2029, 1679],
+ [2069, 1843, 2388, 1810], [2388, 1810, 2404, 1972], [2069, 1843, 2086, 2005]].forEach(p => parede(...p, 1.4));
+// Escadas
+for (let i = 0; i < 9; i++) BG(scene, 743 + i * 9, 2329 - i * .9, 9, 76, 6, .18 * (i + 1), M.filter);
+for (let i = 0; i < 11; i++) B(scene, 2036 + i * 10, 964, 2046 + i * 10, 995, .16 * (11 - i), M.filter);
+
+// Pilares (um a cada 10,5 m, posições da planta)
+const pilMat = new THREE.MeshStandardMaterial({ color: 0xCBD5E1, roughness: .8 });
+const EIXO_X = [372, 707, 1041, 1376, 1709, 2038, 2374];
+[...EIXO_X.flatMap(x => [[x, 143], [x, 952], [x, 1759]]), [2704, 143], [2704, 546], [2704, 950], [2704, 1354], [2704, 1558], [2704, 1762], [2638, 1792], [2668, 2075],
+ [155, 1800], [175, 2031], [201, 2332], [816, 2266], [2118, 2132]].forEach(([x, y]) => box(0.45, 4, 0.45, pilMat, mx(x), 0, mz(y), scene));
+
+// Área de reflorestamento, do lado direito da fábrica
+{
+  const verde = new THREE.Mesh(new THREE.PlaneGeometry(22, 48), new THREE.MeshStandardMaterial({ color: 0x8DB580, roughness: 1 }));
+  verde.rotation.x = -Math.PI / 2; verde.position.set(mx(2750) + 11, -0.01, mz(40) + 24); verde.receiveShadow = true; scene.add(verde);
+  const copa = new THREE.MeshStandardMaterial({ color: 0x3F7D4A, roughness: 1 });
+  for (let i = 0; i < 22; i++) {
+    const x = mx(2750) + 2.5 + sorte() * 17, z = mz(40) + 2.5 + i * 2 + sorte() * 1.5, h = 2.5 + sorte() * 2;
+    cyl(.14, 1.2, M.wood, x, .6, z, 'y', scene);
+    const c = new THREE.Mesh(new THREE.ConeGeometry(1 + sorte() * .5, h, 9), copa); c.position.set(x, 1 + h / 2, z); c.castShadow = true; scene.add(c);
+  }
+}
+// Caminhões nas posições 2 e 4 (ilustração)
+[1938, 2112].forEach(y => {
+  const t = new THREE.Group(), x = 153 + (y - 1808) * .0886; t.position.set(mx(x - 10), 0, mz(y)); t.rotation.y = 5.1 / 57.3; scene.add(t);
+  box(7.5, 2.5, 2.4, M.body, -3.9, 1, 0, t); box(7.5, .2, 2.2, M.dark, -3.9, .8, 0, t);
+  box(1.9, 2.1, 2.3, M.blue, -8.8, .6, 0, t); box(.1, .8, 2, M.dark, -9.76, 1.7, 0, t);
+  [-1.2, -2.3, -8.7].forEach(a => [-1, 1].forEach(s => cyl(.48, .3, M.rubber, a, .48, s * 1.05, 'z', t)));
+});
+
+/* ---------- Trilhos de roletes (lidos da planta): [x1, y1, x2, y2, cor, ângulo] em px ---------- */
+const V = (xs, y1, y2, c) => xs.map(x => [x, y1, x + 16.5, y2, c]);
+const TRILHOS = [
+  // peças para embalagem 1 e entrada da linha
+  ...V([1062, 1101, 1139, 1177], 735, 829, 'l'), ...V([1062, 1101, 1139, 1177], 830, 1290, 'c'),
+  ...V([1216, 1254], 735, 829, 'l'), ...V([1216, 1254], 830, 881, 'c'), ...V([1289], 735, 881, 'p'), ...V([1217], 960, 1226, 'p'), ...V([1217], 1227, 1289, 'l'),
+  ...V([1408], 437, 500, 'l'), ...V([1408], 501, 641, 'p'),
+  // separação de gavetas e pilhas sequenciadas
+  ...V([1362], 1135, 1628, 'l'), ...V([1394], 1234, 1628, 'c'), ...V([1426, 1527], 1346, 1628, 'p'), ...V([1500], 1285, 1347, 'l'), ...V([1500], 1348, 1628, 'p'),
+  ...V([1555], 1346, 1402, 'l'), ...V([1555], 1403, 1629, 'p'),
+  // estrutural UV, embalagem 2 e PU
+  ...V([804], 1395, 1441, 'l'), ...V([804], 1442, 1629, 'p'), ...V([842, 988, 1218], 1395, 1457, 'l'), ...V([842, 988, 1218], 1458, 1629, 'p'),
+  ...V([1026, 1065, 1103, 1141, 1180], 1395, 1629, 'c'),
+  // abaixo do corredor dos transfers
+  ...V([814], 1714, 2167, 'l'), ...V([846], 1714, 1776, 'l'), ...V([846], 1777, 2161, 'p'),
+  ...V([884], 1714, 2159, 'c'), ...V([923], 1714, 2152, 'c'), ...V([961], 1714, 2150, 'c'), ...V([999], 1714, 2146, 'c'), ...V([1034], 1776, 2145, 'a'),
+  ...V([1072], 1714, 2134, 'c'), ...V([1112, 1150], 1714, 2122, 'c'), ...V([1243, 1282], 1714, 1776, 'l'), ...V([1243, 1282], 1777, 2113, 'p'),
+  ...V([1395, 1425], 1714, 1775, 'l'), ...V([1395], 1776, 2100, 'c'), ...V([1425], 1776, 2101, 'p'), ...V([1555], 1714, 2089, 'l'),
+  // saída das prateleiras
+  ...V([1704, 1742], 1975, 2069, 'p'), ...V([1783], 1998, 2061, 'c'), ...V([1815, 1847], 1995, 2058, 'c'), ...V([1888, 1927], 1957, 2051, 'p'),
+  // agrupamento de vistas (inclinados)
+  ...[[2489, 1845, 'l'], [2526, 1841, 'p'], [2566, 1837, 'p'], [2606, 1833, 'p']].map(([x, y, c]) => [x - 8, y - 145, x + 8, y + 145, c, 5.9]),
+];
+{
+  const COR_T = { c: 0x9CA3AF, a: 0x2563EB, p: 0x2B3440, l: 0xEA580C };   // cinza, azul, preto, laranja (como no desenho)
+  const matT = {}; Object.entries(COR_T).forEach(([k, c]) => matT[k] = new THREE.MeshStandardMaterial({ color: c, roughness: .5, metalness: .2 }));
+  const HT = 0.32;                         // altura do trilho
+  const rolos = [];
+  TRILHOS.forEach(([x1, y1, x2, y2, c, ang = 0]) => {
+    const lenM = (y2 - y1) / PX, wM = (x2 - x1) / PX;
+    const g = new THREE.Group(); g.position.set((mx(x1) + mx(x2)) / 2, 0, (mz(y1) + mz(y2)) / 2); g.rotation.y = ang * Math.PI / 180;
+    scene.add(g);
+    [-1, 1].forEach(s => box(0.06, 0.1, lenM, matT[c], s * wM / 2, HT - 0.1, 0, g));
+    for (let k = -lenM / 2 + 0.2; k <= lenM / 2; k += 1.5) [-1, 1].forEach(s => box(0.05, HT - 0.1, 0.05, M.dark, s * wM / 2, 0, k, g));
+    const n = Math.floor(lenM / 0.18);
+    for (let i = 0; i < n; i++) rolos.push({ g, w: wM, z: -lenM / 2 + (i + .5) * lenM / n });
+    // pilhas de peças em alguns trechos (ilustração)
+    for (let z = -lenM / 2 + 1.1; z < lenM / 2 - 1; z += 2.1) if (sorte() < .3) {
+      const q = 4 + Math.floor(sorte() * 10), m = [M.body, M.wood, M.filter][Math.floor(sorte() * 3)];
+      for (let i = 0; i < q; i++) box(.6, .035, 1.6, m, (sorte() - .5) * .04, HT + i * .04, z + (sorte() - .5) * .05, g);
+    }
+  });
+  // todos os roletes numa malha só (leve para o celular)
+  const rm = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 6), M.steel, rolos.length);
+  const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+  rolos.forEach((r, i) => {
+    r.g.updateMatrixWorld();
+    v.set(0, HT - 0.06, r.z).applyMatrix4(r.g.matrixWorld);
+    q.setFromEuler(new THREE.Euler(0, r.g.rotation.y, Math.PI / 2, 'YXZ'));
+    sc.set(1, r.w, 1);
+    rm.setMatrixAt(i, mtx.compose(v, q, sc));
+  });
+  rm.receiveShadow = true; scene.add(rm);
+}
+
+/* ---------- Setores ---------- */
+const setorObj = {};
+const hitMeshes = [];
+const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+SETORES.forEach(s => {
+  const r = R(s.rect), st = s.cat;
+  const g = new THREE.Group(); scene.add(g);
+  MODELOS[s.id]?.(g, r);
+  // Base colorida pela categoria
+  const padMat = new THREE.MeshBasicMaterial({ color: CAT[st].cor, transparent: true, opacity: OP.base, depthWrite: false });
+  const pad = new THREE.Mesh(new THREE.PlaneGeometry(r.w + 0.8, r.d + 0.8), padMat);
+  pad.rotation.x = -Math.PI / 2; pad.position.set(r.cx, 0.03, r.cz); scene.add(pad);
+  // Borda cheia de 25 cm em volta da base
+  const hw = (r.w + 0.8) / 2, hd = (r.d + 0.8) / 2, b = 0.25;
+  const forma = new THREE.Shape([[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([a, c]) => new THREE.Vector2(a, c)));
+  forma.holes.push(new THREE.Path([[-hw + b, -hd + b], [-hw + b, hd - b], [hw - b, hd - b], [hw - b, -hd + b]].map(([a, c]) => new THREE.Vector2(a, c))));
+  const edge = new THREE.Mesh(new THREE.ShapeGeometry(forma), bordaMat[st]);
+  edge.rotation.x = -Math.PI / 2; edge.position.set(r.cx, 0.045, r.cz); scene.add(edge);
+  // Área de clique
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(r.w + 0.8, 3.5, r.d + 0.8), hitMat);
+  hit.position.set(r.cx, 1.75, r.cz); hit.userData.id = s.id; scene.add(hit); hitMeshes.push(hit);
+  // Etiqueta
+  const el = document.createElement('div');
+  el.className = 'lbl';
+  el.innerHTML = `<i class="dot" style="background:${hex(CAT[st].cor)}"></i><span class="nm">${s.nome}</span><span class="qt"></span>`;
+  el.title = s.nome;
+  el.addEventListener('click', e => { e.stopPropagation(); select(s.id, true); });
+  const lbl = new CSS2DObject(el); lbl.position.set(r.cx, 2.8, r.cz); scene.add(lbl);
+  setorObj[s.id] = { s, r, g, pad, padMat, edge, el, lbl, hit };
+});
+
+const SKIN = [0xE0B48C, 0xC68E5E, 0x8D5B3B, 0xF1C9A5].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: .8 }));
+const PANEL = [0xF8FAFC, 0xE5E7EB, 0xC8A27A, 0xA47148, 0x1F2937, 0x9CA3AF].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: .6 }));
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+
+// Operador: pernas e braços com pivô para a animação de caminhada
+function person(shirt) {
+  const g = new THREE.Group();
+  const part = (w, h, d, mat, x, y, z, parent = g) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = h > .6 && w > .4; parent.add(m); return m; };   // só o tronco faz sombra (mais leve)
+  const legs = [-1, 1].map(s => { const p = new THREE.Group(); p.position.set(s * 0.11, 0.9, 0); g.add(p); part(0.16, 0.88, 0.18, M.dark, 0, -0.44, 0, p); part(0.17, 0.08, 0.28, M.rubber, 0, -0.86, 0.04, p); return p; });
+  part(0.44, 0.62, 0.26, shirt, 0, 1.21, 0);
+  part(0.45, 0.07, 0.27, M.yellow, 0, 1.12, 0);           // faixa refletiva
+  part(0.45, 0.07, 0.27, M.yellow, 0, 1.34, 0);
+  const arms = [-1, 1].map(s => { const p = new THREE.Group(); p.position.set(s * 0.29, 1.48, 0); g.add(p); part(0.12, 0.62, 0.14, shirt, 0, -0.31, 0, p); return p; });
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), rnd(SKIN)); head.position.y = 1.68; head.castShadow = true; g.add(head);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.dark); cap.position.y = 1.7; g.add(cap);
+  g.userData = { legs, arms, ph: Math.random() * 6 };
+  return g;
+}
+function animPerson(p, t, walking, mode) {
+  const { legs, arms, ph } = p.userData;
+  const a = walking ? Math.sin(t * 7 + ph) * 0.5 : 0;
+  legs[0].rotation.x = a; legs[1].rotation.x = -a;
+  if (mode === 'push') arms.forEach(m => m.rotation.x = -1.15);
+  else if (mode === 'work') { arms[0].rotation.x = -0.9 + Math.sin(t * 2.2 + ph) * 0.35; arms[1].rotation.x = -0.7 + Math.sin(t * 1.7 + ph + 1) * 0.3; }
+  else { arms[0].rotation.x = -a * 0.8; arms[1].rotation.x = a * 0.8; }
+}
+
+
+const vida = [];   // tudo o que se mexe
+const life = new THREE.Group(); scene.add(life);
+
+/* ---------- Pessoas da planta: camisa na cor da categoria do setor ---------- */
+const grupoArea = { m: new THREE.Group(), e: new THREE.Group(), a: new THREE.Group() };
+Object.values(grupoArea).forEach(g => life.add(g));
+const camisa = {}, baseP = {};
+Object.entries(CAT).forEach(([k, c]) => {
+  camisa[k] = new THREE.MeshStandardMaterial({ color: c.cor, roughness: .65 });
+  baseP[k] = new THREE.MeshBasicMaterial({ color: c.cor, transparent: true, opacity: .75, depthWrite: false });
+});
+const discoGeo = new THREE.CircleGeometry(0.62, 28).rotateX(-Math.PI / 2);
+SETORES.forEach(s => s.pessoas.forEach(([x, y, ang]) => {
+  const p = person(camisa[s.cat]); grupoArea[s.area].add(p);
+  p.position.set(mx(x), 0, mz(y)); p.rotation.y = ang * Math.PI / 180;
+  const disco = new THREE.Mesh(discoGeo, baseP[s.cat]); disco.position.y = 0.06; disco.renderOrder = 2; p.add(disco);
+  vida.push(() => animPerson(p, clockT, false, 'work'));
+}));
+
+/* ---------- Transfers: correm nos trilhos azuis dos corredores ---------- */
+[[1052, 648, 1435, 648], [1052, 711, 1435, 711], [1208, 891, 1320, 891], [1208, 954, 1320, 954], [798, 1319, 1245, 1319], [798, 1382, 1245, 1382],
+ [808, 1640, 1627, 1640], [808, 1703, 1627, 1703], [725, 2189, 2654, 1991], [725, 2252, 2663, 2053], [1297, 260, 1297, 440], [1360, 260, 1360, 440]].forEach(([x1, y1, x2, y2]) => {
+  const m = box(Math.hypot(x2 - x1, y2 - y1) / PX, .03, .05, M.blue, (mx(x1) + mx(x2)) / 2, .01, (mz(y1) + mz(y2)) / 2, scene);
+  m.rotation.y = -Math.atan2(y2 - y1, x2 - x1);
+});
+function carro(cor) {
+  const g = new THREE.Group(), w = 17 / PX, d = 80 / PX;
+  [-1, 1].forEach(s => { box(0.07, 0.12, d, cor, s * w / 2, 0.2, 0, g); box(1.0, 0.14, 0.22, M.dark, 0, 0.08, s * 31.5 / PX, g); });
+  for (let i = 0; i < 12; i++) cyl(0.03, w, M.steel, 0, 0.3, -d / 2 + (i + .5) * d / 12, 'x', g);
+  const n = 6 + Math.floor(Math.random() * 12), mat = rnd(PANEL);
+  for (let i = 0; i < n; i++) box(0.62, 0.035, 1.7, mat, (Math.random() - .5) * .04, 0.34 + i * .04, (Math.random() - .5) * .05, g);
+  fundir(g); return g;
+}
+// [x1, y1, x2, y2 do trecho, início (0 a 1), velocidade (0 = parado), cor]
+[[1070, 679.5, 1290, 679.5, .75, .5, M.red], [1340, 679.5, 1425, 679.5, .9, .35, M.red], [1222, 922.5, 1308, 922.5, .87, .3, M.red], [812, 1350.5, 1232, 1350.5, .98, .6, M.red],
+ [822, 1671.5, 1230, 1671.5, .08, .6, M.red], [1260, 1671.5, 1477, 1671.5, 1, 0, M.orange], [760, 2217, 1610, 2129.5, .6, .7, M.red], [1679, 2122.5, 2620, 2026, .02, .7, M.red]].forEach(([x1, y1, x2, y2, s, v, cor]) => {
+  const c = carro(cor); life.add(c);
+  const A = new THREE.Vector3(mx(x1), 0, mz(y1)), Z = new THREE.Vector3(mx(x2), 0, mz(y2)), L = A.distanceTo(Z), st = { s: s * L, dir: 1, wait: 0 };
+  c.rotation.y = -Math.atan2(y2 - y1, x2 - x1);
+  c.position.copy(A).lerp(Z, s);
+  if (v) vida.push(dt => {
+    if (st.wait > 0) { st.wait -= dt; return; }
+    st.s += st.dir * v * dt;
+    if (st.s >= L || st.s <= 0) { st.s = Math.max(0, Math.min(L, st.s)); st.dir *= -1; st.wait = 3; }
+    c.position.copy(A).lerp(Z, st.s / L);
+  });
+});
+
+/* ---------- Empilhadeira na rua da expedição (ilustração) ---------- */
+{
+  const e = new THREE.Group(), x = 278, a = mz(420), L = mz(1700) - a, st = { s: L * .7, dir: 1, wait: 0 };
+  box(1.15, 0.7, 1.9, M.yellow, 0, 0.25, -0.3, e); box(1.1, 0.45, 0.5, M.dark, 0, 0.95, -1.0, e); box(0.5, 0.5, 0.15, M.rubber, 0, 0.95, -0.5, e);
+  [[-.5, .5], [.5, .5], [-.5, -1], [.5, -1]].forEach(([q, z]) => { cyl(0.3, 0.2, M.rubber, q, 0.3, z, 'x', e); box(0.06, 1.3, 0.06, M.dark, q, 0.9, z * .8, e); });
+  box(1.1, 0.06, 1.3, M.dark, 0, 2.15, -0.2, e);
+  [-.35, .35].forEach(q => { box(0.1, 2.3, 0.12, M.dark, q, 0.1, 0.85, e); box(0.14, 0.05, 1.2, M.steel, q, 0.1, 1.5, e); });
+  box(1.2, .12, 1.2, M.wood, 0, .16, 1.6, e); box(1.1, .9, 1.1, M.body, 0, .28, 1.6, e);
+  fundir(e); e.position.set(mx(x), 0, a + st.s); life.add(e);
+  vida.push(dt => {
+    if (st.wait > 0) { st.wait -= dt; return; }
+    st.s += st.dir * 1.6 * dt;
+    if (st.s >= L || st.s <= 0) { st.s = Math.max(0, Math.min(L, st.s)); st.dir *= -1; st.wait = 2.5; }
+    e.position.z = a + st.s; e.rotation.y = st.dir > 0 ? 0 : Math.PI;
+  });
+}
+
+// Módulos correndo na linha. O caminho é uma lista de pontos [x, y, altura]
+function fluxo(pts, n, v, w, h, d) {
+  const P = pts.map(([x, y, a]) => new THREE.Vector3(mx(x), a, mz(y))), ac = [0];
+  for (let i = 1; i < P.length; i++) ac.push(ac[i - 1] + P[i].distanceTo(P[i - 1]));
+  const L = ac[ac.length - 1];
+  const poe = m => {
+    let i = 1; while (i < P.length - 1 && ac[i] < m.userData.s) i++;
+    m.position.copy(P[i - 1]).lerp(P[i], (m.userData.s - ac[i - 1]) / (ac[i] - ac[i - 1]));
+    m.rotation.y = Math.atan2(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z);
+  };
+  const pecas = Array.from({ length: n }, (_, i) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0), rnd(PANEL));
+    m.castShadow = true; m.userData.s = i * L / n; life.add(m); poe(m); return m;
+  });
+  vida.push(dt => pecas.forEach(m => { m.userData.s = (m.userData.s + v * dt) % L; poe(m); }));
+}
+const CURVA = Array.from({ length: 13 }, (_, i) => { const k = i / 12, a = k * Math.PI / 2; return [1373 + Math.cos(a) * 80, 421 - Math.sin(a) * (80 + 19 * k), .61 + k * .22]; });
+fluxo([[1453, 1322, .61], ...CURVA, [850, 322, .83]], 11, .35, .65, .75, 1.2);   // prensa, curva, transfer e embaladora 1
+fluxo([[1314, 486, .83], [988, 486, .83]], 3, .3, .65, .6, 1.1);                 // embaladora 2
+
+/* ---------- Junta tudo o que fica parado (máquinas, trilhos, paredes, pilares) ---------- */
+{
+  const manter = new Set([floor, ground, ...hitMeshes, ...Object.values(setorObj).map(o => o.pad)]);
+  scene.remove(life);
+  fundir(scene, o => manter.has(o));
+  scene.add(life);
+}
+
+/* ---------- Lista lateral ---------- */
+const list = document.getElementById('list');
+let area = '', selId = null;   // area: '' tudo | 'm' montagem | 'e' expedição | 'a' almoxarifado
+const naArea = s => !area || s.area === area;
+const resumo = s => [conta(s) && `${conta(s)} ${conta(s) > 1 ? 'pessoas' : 'pessoa'}`, s.pallets && `${s.pallets} pallets`, s.vaos && `${s.vaos} vãos`].filter(Boolean).join(' · ') || '-';
+function montaLista() {
+  list.innerHTML = Object.entries(CAT).map(([k, c]) => {
+    const l = SETORES.filter(s => s.cat === k && naArea(s));
+    return l.length ? `<h3>${c.nome}</h3>` + l.map(s =>
+      `<button data-id="${s.id}" class="${s.id === selId ? 'sel' : ''}"><i class="dot" style="background:${hex(c.cor)}"></i>${s.nome}<small>${resumo(s)}</small></button>`).join('') : '';
+  }).join('');
+}
+list.addEventListener('click', e => { const b = e.target.closest('button'); if (b) select(b.dataset.id, true); });
+
+/* ---------- Área: mostra só os setores e as pessoas da área escolhida e aproxima a câmera ---------- */
+const elArea = document.getElementById('turno');
+const VISTA = { m: [[1420, 1200], 62], e: [[560, 1250], 58], a: [[2360, 540], 30] };   // centro (px da planta) e distância (m)
+function mudaArea(a, voa = true) {
+  area = a;
+  elArea.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === a));
+  Object.entries(grupoArea).forEach(([k, g]) => g.visible = !a || k === a);
+  if (selId && !naArea(setorObj[selId].s)) limpaSelecao();
+  Object.values(setorObj).forEach(o => { const v = naArea(o.s); o.pad.visible = o.lbl.visible = o.hit.visible = v; o.el.querySelector('.qt').textContent = conta(o.s) || ''; });
+  montaLista(); sun.shadow.needsUpdate = true; pedirDesenho();
+  if (!voa) return;
+  if (!a) return HOME();
+  const [[x, y], d] = VISTA[a], k = d * LONGE;
+  flyTo(new THREE.Vector3(mx(x), 0, mz(y)), new THREE.Vector3(mx(x) + k * .5, k * .85, mz(y) + k * .8));
+}
+elArea.addEventListener('click', e => { const b = e.target.closest('button'); if (b) mudaArea(b.dataset.t); });
+
+/* ---------- Seleção ---------- */
+const detail = document.getElementById('detail'), detalheVazio = detail.innerHTML;
+function limpaSelecao() {
+  const o = setorObj[selId]; selId = null; detail.innerHTML = detalheVazio;
+  o.padMat.opacity = OP.base; o.el.classList.remove('sel'); atualizaNomes();
+}
+function select(id, fly) {
+  const o = setorObj[id]; if (!o) return;
+  selId = id;
+  Object.values(setorObj).forEach(q => { const on = q.s.id === id; q.padMat.opacity = on ? OP.sel : OP.base; q.el.classList.toggle('sel', on); });
+  atualizaNomes();
+  list.querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.id === id));
+  const s = o.s;
+  detail.innerHTML = `
+    <span class="tag">${s.tipo}</span>
+    <h2>${s.nome}</h2>
+    <div class="nums${s.pallets || s.vaos ? '' : ' um'}">
+      <div><b>${conta(s)}</b><span>Pessoas</span></div>
+      ${s.pallets ? `<div><b>${s.pallets}</b><span>Pallets</span></div>` : ''}${s.vaos ? `<div><b>${s.vaos}</b><span>Vãos</span></div>` : ''}
+      <div><b style="font-size:14px;line-height:27px">${AREA[s.area]}</b><span>Área</span></div>
+    </div>
+    ${s.processo ? `<div class="btns"><a href="${s.processo}">Ver processo ›</a></div>` : ''}
+    <p>${s.desc}</p>
+    ${s.maquinas.length ? '<ul>' + s.maquinas.map(m => `<li>${m}</li>`).join('') + '</ul>' : ''}
+    ${s.aviso ? `<div class="aviso"><b>A confirmar:</b> ${s.aviso}</div>` : ''}`;
+  detail.parentElement.scrollTo({ top: 0, behavior: 'smooth' });
+  if (fly) {
+    // distância da câmera: o setor fica no centro, com a fábrica em volta
+    const dist = Math.min(50, Math.max(14, Math.max(o.r.w, o.r.d) * 0.9 + 12));
+    flyTo(new THREE.Vector3(o.r.cx, 0.5, o.r.cz), new THREE.Vector3(o.r.cx + dist * .55, dist * .75, o.r.cz + dist * .7));
+  }
+}
+
+/* ---------- Câmera ---------- */
+let anim = null;
+function flyTo(target, pos, ms = 900) {
+  anim = { t0: performance.now(), ms, fromT: controls.target.clone(), toT: target, fromP: camera.position.clone(), toP: pos };
+}
+const LONGE = MOBILE ? 1.3 : 1;   // tela em pé: afasta para caber o galpão todo
+const HOME = () => flyTo(new THREE.Vector3(0, 0, 2), new THREE.Vector3(38 * LONGE, 74 * LONGE, 70 * LONGE));
+camera.position.set(38 * LONGE, 74 * LONGE, 70 * LONGE); controls.target.set(0, 0, 2);
+document.getElementById('bMira').onclick = () => mudaArea('');   // mira: volta para a visão geral (a seleção continua)
+document.getElementById('bPlan').onclick = e => {
+  const on = e.currentTarget.classList.toggle('on');
+  planOn = on;
+  if (tex) { floorMat.map = on ? tex : texLisa; floorMat.needsUpdate = true; }
+};
+// Nomes começam desligados (só a bolinha do setor); o botão "Nomes" liga todos
+let nomesOn = false;
+const bLbl = document.getElementById('bLbl');
+bLbl.classList.toggle('on', nomesOn);
+// Nomes desligados: cada setor mostra só a bolinha; o selecionado mostra o nome
+function atualizaNomes() {
+  Object.values(setorObj).forEach(o => o.el.classList.toggle('so-ponto', !nomesOn && o.s.id !== selId));
+  pedirDesenho();
+}
+bLbl.onclick = () => { nomesOn = bLbl.classList.toggle('on'); atualizaNomes(); };
+atualizaNomes();
+mudaArea('', false);
+
+/* ---------- Clique e hover no 3D ---------- */
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+let down = null, hoverId = null;
+function pick(ev) {
+  const b = renderer.domElement.getBoundingClientRect();
+  ptr.set((ev.clientX - b.left) / b.width * 2 - 1, -(ev.clientY - b.top) / b.height * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  return ray.intersectObjects(hitMeshes.filter(h => h.visible))[0]?.object.userData.id || null;
+}
+renderer.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+renderer.domElement.addEventListener('pointerup', e => {
+  if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5) {
+    const id = pick(e); if (id) select(id, true);
+  }
+  down = null;
+});
+renderer.domElement.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse') return;
+  const id = pick(e);
+  if (id !== hoverId) {
+    if (hoverId && hoverId !== selId) setorObj[hoverId].padMat.opacity = OP.base;
+    if (id && id !== selId) setorObj[id].padMat.opacity = OP.hover;
+    hoverId = id; renderer.domElement.style.cursor = id ? 'pointer' : '';
+  }
+});
+
+/* ---------- Loop ---------- */
+function resize() {
+  const w = view.clientWidth, h = view.clientHeight;
+  renderer.setSize(w, h); labelRenderer.setSize(w, h);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  pedirDesenho();
+}
+if (location.search.includes('debug')) window.__renderer = renderer;   // ?debug: renderer.info no console
+// Desenha só quando algo muda: câmera, seleção, movimento ligado. Parado, não gasta bateria.
+controls.addEventListener('change', pedirDesenho);
+document.addEventListener('click', pedirDesenho);
+renderer.domElement.addEventListener('pointermove', pedirDesenho);
+new ResizeObserver(resize).observe(view); resize();
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const clock = new THREE.Clock();
+let clockT = 0, movendo = true, quadro = 0;
+document.getElementById('bMov').onclick = e => {
+  movendo = e.currentTarget.classList.toggle('on');
+  sun.shadow.needsUpdate = true;
+};
+sun.shadow.needsUpdate = true;
+renderer.setAnimationLoop(now => {
+  const dt = Math.min(clock.getDelta(), 0.1);
+  quadro++;
+  if (movendo) {
+    clockT += dt; vida.forEach(f => f(dt)); sujo = true;
+    // sombra das pessoas e carrinhos: todo quadro no computador, a cada 3 no celular
+    if (!MOBILE || quadro % 3 === 0) sun.shadow.needsUpdate = true;
+  }
+  if (anim) {
+    const k = Math.min(1, (now - anim.t0) / anim.ms), e = ease(k);
+    controls.target.lerpVectors(anim.fromT, anim.toT, e);
+    camera.position.lerpVectors(anim.fromP, anim.toP, e);
+    if (k >= 1) anim = null;
+    sujo = true;
+  }
+  controls.update();
+  if (!sujo) return;
+  sujo = false;
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
