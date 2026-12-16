@@ -34,6 +34,8 @@
 
   .aviso { margin-top: 12px; background: var(--atbg); color: var(--at); border-radius: 10px; padding: 10px 14px; font-size: 14px; font-weight: 600; }
   .aviso.erro { background: var(--rubg); color: var(--ru); }
+  .aviso.fict { border: 2px dashed #D97706; font-weight: 800; }
+  .semana-atual button.on { background: var(--yellow); border-color: #D4A800; font-weight: 900; }
 
   /* cartões */
   .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
@@ -91,6 +93,35 @@
   .sit.at { background: var(--atbg); color: var(--at); }
   .sit.ru { background: var(--rubg); color: var(--ru); }
 
+  /* clique para detalhar */
+  [data-det] { cursor: pointer; }
+  svg rect[data-det]:hover { fill: rgba(30, 58, 138, .06); }
+  .kpi[data-det]:hover, .tab.clicavel tbody tr:hover td { background: #EEF2FF; }
+  .dica .dclique { display: block; font-size: 11px; color: #CBD5E1; margin-top: 2px; }
+  body.travado { overflow: hidden; }
+  .detalhe { position: fixed; inset: 0; background: rgba(17, 24, 39, .55); z-index: 30; display: flex; align-items: flex-start; justify-content: center; padding: 4vh 12px; }
+  .detalhe[hidden] { display: none; }
+  .dpainel { background: #fff; border-radius: 14px; width: min(980px, 100%); max-height: 92vh; overflow-y: auto; padding: 16px 18px 20px; border-top: 6px solid var(--yellow); }
+  .dcab { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+  .deyebrow { font-size: 11px; font-weight: 800; color: var(--soft); text-transform: uppercase; letter-spacing: 1.5px; }
+  .dcab h2 { font-size: 20px; font-weight: 900; color: var(--azul); margin-top: 2px; }
+  .dcab h2 .cod { color: var(--ink); }
+  .dper { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .dfechar { font: inherit; font-size: 26px; line-height: 1; border: 1px solid var(--line); background: #fff; border-radius: 10px; width: 40px; height: 40px; cursor: pointer; flex: none; }
+  .dkpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
+  .dkpis div { border: 1px solid #CBD5E1; border-radius: 10px; padding: 8px; text-align: center; }
+  .dkpis b { display: block; font-size: 22px; font-weight: 800; color: var(--azul); font-variant-numeric: tabular-nums; }
+  .dkpis span { font-size: 11px; font-weight: 700; color: var(--soft); text-transform: uppercase; }
+  .dgrade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .dbox { border: 1px solid var(--line); border-radius: 10px; padding: 10px; min-width: 0; overflow-x: auto; }
+  .dbox h3 { font-size: 13px; font-weight: 900; color: var(--azul); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 6px; }
+  .dbox h3 small { font-weight: 600; text-transform: none; color: var(--soft); letter-spacing: 0; }
+  .dbox em { font-style: normal; color: var(--soft); font-size: 11px; text-transform: uppercase; }
+  .bcel { width: 22%; min-width: 50px; }
+  .mb { display: block; height: 8px; background: #F1F5F9; border-radius: 4px; }
+  .mb i { display: block; height: 100%; background: var(--azul); border-radius: 4px; }
+  @media (max-width: 760px) { .dgrade { grid-template-columns: 1fr; } .dkpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .detalhe { padding: 0; } .dpainel { max-height: 100vh; height: 100%; border-radius: 0; } }
+
   footer { text-align: center; font-size: 12px; color: var(--muted); padding: 0 16px 28px; }
 </style>
 </head>
@@ -111,7 +142,7 @@
       <label class="filtro"><span>Semana</span><select id="fSem"></select></label>
       <label class="filtro"><span>Área</span><select id="fArea"></select></label>
       <label class="filtro"><span>Posto Buy Off</span><select id="fPosto"></select></label>
-      <div class="semana-atual"><span id="semLbl">—</span><small id="hora">Carregando…</small><button type="button" id="atualizar">Atualizar</button></div>
+      <div class="semana-atual"><span id="semLbl">—</span><small id="hora">Carregando…</small><button type="button" id="atualizar">Atualizar</button> <button type="button" id="ficticio">Dados fictícios: DESLIGADO</button></div>
     </div>
     <div id="avisos"></div>
 
@@ -139,6 +170,7 @@
   </div>
 </main>
 <div class="dica" id="dica"></div>
+<div class="detalhe" id="detalhe" hidden><div class="dpainel" role="dialog" aria-modal="true" id="detCorpo"></div></div>
 <footer>Ornare · Qualidade industrial · dados do Apontamento Buy Off (atualiza a cada 5 minutos)</footer>
 
 <script>
@@ -162,8 +194,97 @@ const PINTURA_V2 = {
     Q179: 'Etiqueta colocada do lado errado', Q201: 'Risco na peça', Q202: 'Marca da etiqueta na peça', Q206: 'Marca do rolo', Q207: 'Peça queimada' }
 };
 
+// ---------- DADOS FICTÍCIOS ----------
+// Só para demonstração e para testar análises: jan/2025 a dez/2027, as 4 áreas (Pintura, Usinagem, Expedição e Montagem).
+// Liga e desliga no botão "Dados fictícios". TIRAR este bloco (e o botão) quando todas as áreas estiverem lançando de verdade.
+const FICT_FIM = '2027-12-31';
+function gerarFicticio() {
+  let semente = 20250101;   // sempre os mesmos números a cada abertura
+  const rnd = () => { semente = semente + 0x6D2B79F5 | 0; let t = Math.imul(semente ^ semente >>> 15, 1 | semente); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const entre = (a, b) => a + (b - a) * rnd();
+  const poisson = l => {
+    if (l <= 0) return 0;
+    if (l > 30) return Math.max(0, Math.round(l + Math.sqrt(l) * (rnd() + rnd() + rnd() - 1.5) * 2));
+    let k = 0, p = 1; const L = Math.exp(-l); do { k++; p *= rnd(); } while (p > L); return k - 1;
+  };
+  const sorteia = pesos => { let tot = 0; for (const c in pesos) tot += pesos[c]; let x = rnd() * tot; for (const c in pesos) { x -= pesos[c]; if (x <= 0) return c; } return Object.keys(pesos)[0]; };
+
+  const AREAS = [
+    { id: 'pintura', nome: 'Pintura', turnos: ['Dia', 'Noite'], taxa: .026, prod: [70, 160], setores: PINTURA_V2.setores,
+      cods: { Q94: 10, Q72: 9, Q81: 8, Q79: 6, Q96: 6, Q92: 5, Q1: 5, Q74: 4, Q177: 3, Q206: 3, Q66: 3, Q201: 3, Q76: 2, Q88: 2, Q80: 2 } },
+    { id: 'usinagem', nome: 'Usinagem', turnos: ['Dia', 'Tarde', 'Noite'], taxa: .017, prod: [90, 220],
+      setores: [['skipper-1', 'SKIPPER 1'], ['skipper-2', 'SKIPPER 2'], ['marcenaria', 'MARCENARIA'], ['holzma-1', 'HOLZMA 1'], ['holzma-2', 'HOLZMA 2'],
+                ['rover-a', 'ROVER A'], ['rover-a-nova', 'ROVER A NOVA'], ['rover-b', 'ROVER B'], ['coladeira-madeirado', 'COLADEIRA MADEIRADO'],
+                ['coladeira-bp', 'COLADEIRA BP'], ['coladeira-colorido', 'COLADEIRA COLORIDO'], ['corredor', 'CORREDOR'], ['corredor-bp', 'CORREDOR BP']],
+      cods: { Q111: 9, Q109: 8, Q99: 7, Q120: 7, Q1: 6, Q126: 5, Q118: 5, Q147: 4, Q201: 4, Q94: 3 } },
+    { id: 'expedicao', nome: 'Expedição', turnos: ['Dia'], taxa: .009, prod: [150, 320],
+      setores: [['exp-embalagem', 'EMBALAGEM'], ['exp-conferencia', 'CONFERÊNCIA'], ['exp-carregamento', 'CARREGAMENTO']],
+      cods: { Q1: 10, Q147: 8, Q154: 6, Q166: 5, Q201: 5, Q156: 2, Q87: 2 } },
+    { id: 'montagem', nome: 'Montagem', turnos: ['Dia'], taxa: .014, prod: [60, 140],
+      setores: [['mon-pre', 'PRÉ-MONTAGEM'], ['mon-final', 'MONTAGEM FINAL'], ['mon-inspecao', 'INSPEÇÃO FINAL']],
+      cods: { Q109: 9, Q1: 8, Q201: 7, Q74: 5, Q99: 5, Q120: 4, Q73: 3, Q147: 3 } }
+  ];
+  // cada posto tem seu "jeito": nível de defeito e defeitos preferidos diferentes
+  const P = {};
+  AREAS.forEach(a => a.setores.forEach(([id]) => {
+    const cods = {}; for (const c in a.cods) cods[c] = a.cods[c] * entre(.3, 2);
+    P[id] = { a, nivel: entre(.6, 1.5), prod: entre(.7, 1.3), cods };
+  }));
+  const FERIADOS = ['01-01', '04-21', '05-01', '09-07', '10-12', '11-02', '11-15', '11-20', '12-25'];
+  const t0 = dt('2025-01-01').getTime(), t1 = dt(FICT_FIM).getTime();
+  // acontecimentos que a análise deve conseguir enxergar
+  function evento(d, s, a) {
+    let mult = 1, extra = null;
+    const m = +d.slice(5, 7);
+    if (a === 'pintura' && (m === 12 || m <= 2)) { mult *= 1.15; extra = { Q81: 8 }; }                                    // verão: mais impureza
+    if ((s === 'aspersul' || s === 'aspersul-primer') && d >= '2026-03-09' && d <= '2026-04-05') { mult *= 2.6; extra = { Q72: 45 }; }   // problema de viscosidade
+    if (s === 'rover-a-nova') { const dias = (dt(d) - dt('2025-08-04')) / 864e5; mult *= 1 + 1.6 * Math.exp(-dias / 45); extra = { Q111: 12, Q109: 10 }; } // máquina nova
+    if (s.startsWith('coladeira') && d >= '2027-05-17' && d <= '2027-06-20') { mult *= 2.2; extra = { Q120: 30, Q99: 15 }; }  // lote de cola ruim
+    if (a === 'expedicao' && d >= '2025-10-06' && d <= '2025-10-26') { mult *= 2.5; extra = { Q1: 30 }; }                // troca de empilhadeira
+    if (a === 'montagem' && d >= '2026-08-03' && d <= '2026-08-30') { mult *= 1.9; extra = { Q74: 25 }; }               // lote de tonalidade
+    return { mult, extra };
+  }
+  const dias = [];
+  for (let d = '2025-01-01'; d <= FICT_FIM; d = addDias(d, 1)) {
+    const dw = dt(d).getDay(), md = d.slice(5);
+    if (dw === 0 || FERIADOS.includes(md) || md >= '12-22' || md <= '01-04') continue;            // domingo, feriado e férias coletivas
+    const fat = (dw === 6 ? .35 : 1) * (md.startsWith('07') ? .85 : 1);
+    const frac = (dt(d).getTime() - t0) / (t1 - t0), tendencia = 1.3 - .55 * frac;               // melhoria contínua: ~-40% em 3 anos
+    AREAS.forEach(a => a.setores.forEach(([s]) => {
+      if (s === 'rover-a-nova' && d < '2025-08-04') return;
+      const ps = P[s], ev = evento(d, s, a.id);
+      const cods = ev.extra ? Object.assign({}, ps.cods, ev.extra) : ps.cods;
+      a.turnos.forEach((t, ti) => {
+        if (dw === 6 && ti > 0) return;
+        const p = Math.round(entre(a.prod[0], a.prod[1]) * ps.prod * fat * (ti === 2 ? .7 : 1));
+        if (p <= 0) return;
+        const r = poisson(p * a.taxa * ps.nivel * tendencia * ev.mult * (ti === 2 ? 1.2 : 1));
+        const q = {}; for (let i = 0; i < r; i++) { const c = sorteia(cods); q[c] = (q[c] || 0) + 1; }
+        dias.push({ d, s, t, n: Math.max(1, Math.round(p / 25 + rnd() * 3)), p, r, rc: Math.round(r * entre(.15, .4)), q });
+      });
+    }));
+  }
+  const NOMES = ['Ana', 'Bruno', 'Carla', 'Diego', 'Elaine', 'Fábio', 'Gabriela', 'Hugo', 'Isabela', 'João', 'Karina', 'Lucas', 'Mariana', 'Nelson',
+                 'Olívia', 'Paulo', 'Rafaela', 'Sérgio', 'Tatiane', 'Vítor', 'Wesley', 'Yara', 'Rodrigo', 'Patrícia', 'Marcos', 'Juliana'];
+  const SOBRE = ['Almeida', 'Barbosa', 'Cardoso', 'Dias', 'Esteves', 'Ferraz', 'Gomes', 'Lima', 'Moreira', 'Nunes', 'Pires', 'Queiroz', 'Rocha', 'Teixeira'];
+  const ops = [];
+  AREAS.forEach(a => a.setores.forEach(([s]) => a.turnos.forEach(t => {
+    const qtd = rnd() < .3 ? 2 : 1;
+    for (let i = 0; i < qtd; i++) {
+      const x = rnd(), r = x < .55 ? 0 : x < .8 ? 1 : x < .92 ? 2 : 3, n30 = Math.round(entre(15, 60));
+      ops.push({ s, o: NOMES[Math.floor(rnd() * NOMES.length)] + ' ' + SOBRE[Math.floor(rnd() * SOBRE.length)], t,
+                 n7: r === 3 ? 0 : Math.round(n30 / 4), n30, n90: n30 * 3, r });
+    }
+  })));
+  const defeitos = {};
+  AREAS.forEach(a => { defeitos[a.id] = {}; Object.keys(a.cods).forEach(c => { defeitos[a.id][c] = PINTURA_V2.defeitos[c]; }); });
+  return { ok: true, versao: 3, areas: AREAS.map(a => ({ id: a.id, nome: a.nome })),
+           setores: AREAS.flatMap(a => a.setores.map(([id, nome]) => ({ id, nome, a: a.id }))), defeitos, dias, ops };
+}
+
 // ---------- estado ----------
-let D = null, estado = 'carregando', hora = null, carregando = false;
+let D = null, DR = null, DF = null, estado = 'carregando', estadoReal = 'carregando', hora = null, carregando = false;
+let fict = sessionStorage.getItem('bo-ficticio') === '1';
 const F = { ano: 'auto', mes: 'auto', sem: 'auto', area: '', posto: '' };
 
 // ---------- utilidades ----------
@@ -233,10 +354,18 @@ async function carregar() {
     const r = await fetch(BO_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                                     body: JSON.stringify({ acao: 'painel' }), redirect: 'follow' });
     const j = await r.json();
-    if (j && j.ok && Array.isArray(j.dias)) { D = normaliza(j); estado = 'ok'; hora = new Date(); }
-    else if (!D) estado = j && j.erro === 'acao_invalida' ? 'sem-painel' : 'erro';
-  } catch (e) { if (!D) estado = 'erro'; }
+    if (j && j.ok && Array.isArray(j.dias)) { DR = normaliza(j); estadoReal = 'ok'; hora = new Date(); }
+    else if (!DR) estadoReal = j && j.erro === 'acao_invalida' ? 'sem-painel' : 'erro';
+  } catch (e) { if (!DR) estadoReal = 'erro'; }
   carregando = false;
+  aplicaModo();
+}
+// escolhe entre os dados reais e os fictícios
+function aplicaModo() {
+  if (fict) { if (!DF) DF = normaliza(gerarFicticio()); D = DF; estado = 'ok'; }
+  else { D = DR; estado = estadoReal; }
+  const b = $('ficticio');
+  b.classList.toggle('on', fict); b.textContent = 'Dados fictícios: ' + (fict ? 'LIGADO' : 'DESLIGADO');
   render();
 }
 
@@ -257,16 +386,21 @@ const topCod = q => Object.entries(q).filter(e => e[1] > 0).sort((a, b) => b[1] 
 // o que os filtros AUTO significam: mês e semana de hoje, ou a última semana do mês escolhido
 function resolve() {
   const hoje = iso(new Date()), mesHoje = hoje.slice(0, 7);
+  const lim = fict && FICT_FIM > hoje ? FICT_FIM : hoje, mesLim = lim.slice(0, 7);   // os fictícios vão até dez/2027
   const ano = F.ano === 'auto' ? +hoje.slice(0, 4) : +F.ano;
   let mes;
   if (F.mes !== 'auto') mes = ano + '-' + F.mes;
   else if (ano === +hoje.slice(0, 4)) mes = mesHoje;
   else { const ms = D.meses.map(g => g.m).filter(m => m.startsWith(ano + '-')).sort(); mes = ms.length ? ms[ms.length - 1] : ano + '-12'; }
-  if (mes > mesHoje) mes = mesHoje;
+  if (mes > mesLim) mes = mesLim;
   let sem;
   if (F.sem !== 'auto') sem = semanaDe(F.sem);
-  else sem = semanaDe(mes === mesHoje ? hoje : addDias(mesMais(mes, 1) + '-01', -1));
-  return { hoje, mes, sem };
+  else if (mes === mesHoje) sem = semanaDe(hoje);
+  else {   // mês fechado: última semana com lançamento (pula férias coletivas no fim de dezembro)
+    const ult = D.dias.reduce((a, g) => (g.d.startsWith(mes) && g.d > a ? g.d : a), '');
+    sem = semanaDe(ult || addDias(mesMais(mes, 1) + '-01', -1));
+  }
+  return { hoje, lim, mes, sem };
 }
 
 // ---------- filtros ----------
@@ -274,7 +408,7 @@ function opcoes(el, lista, val) {
   el.innerHTML = lista.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(val) ? ' selected' : ''}>${esc(t)}</option>`).join('');
 }
 function renderFiltros(R) {
-  const hoje = R.hoje, anoHoje = +hoje.slice(0, 4);
+  const hoje = R.lim, anoHoje = +R.hoje.slice(0, 4);
   const anos = [...new Set(D.meses.map(g => +g.m.slice(0, 4)).concat([anoHoje]))].sort((a, b) => b - a);
   opcoes($('fAno'), [['auto', 'AUTO']].concat(anos.map(a => [a, a])), F.ano);
   const ano = +R.mes.slice(0, 4);
@@ -313,7 +447,7 @@ function barrasV(itens, { cor = 'var(--azul)', H = 210 } = {}) {
     s += `<text class="val" x="${cx}" y="${y - 5}" text-anchor="middle">${nf(it.v)}</text>`;
     s += `<text class="eixo" x="${cx}" y="${H - m.b + 16}" text-anchor="middle">${esc(it.rot)}</text>`;
     if (it.rot2) s += `<text class="eixo" x="${cx}" y="${H - m.b + 29}" text-anchor="middle">${esc(it.rot2)}</text>`;
-    s += `<rect x="${m.l + bw * i}" y="${m.t - 10}" width="${bw}" height="${ih + 10}" fill="transparent" data-tip="${esc(it.tip)}"/>`;
+    s += `<rect x="${m.l + bw * i}" y="${m.t - 10}" width="${bw}" height="${ih + 10}" fill="transparent" data-tip="${esc(it.tip)}"${dd(it.det)}/>`;
   });
   return s + `<line x1="${m.l}" x2="${W - m.r}" y1="${m.t + ih}" y2="${m.t + ih}" stroke="#D1D5DB"/></svg>`;
 }
@@ -336,7 +470,7 @@ function linha(itens, { H = 210 } = {}) {
       if (i === iMax || i === iUlt) s += `<text class="val" x="${x(i)}" y="${y(it.v) - 9}" text-anchor="middle">${nf(it.v)}</text>`;
     }
     if (itens.length <= 7 || i % 2 === (itens.length - 1) % 2) s += `<text class="eixo" x="${x(i)}" y="${H - 6}" text-anchor="middle">${esc(it.rot)}</text>`;
-    s += `<rect x="${x(i) - bw / 2}" y="${m.t - 12}" width="${bw}" height="${ih + 12}" fill="transparent" data-tip="${esc(it.tip)}"/>`;
+    s += `<rect x="${x(i) - bw / 2}" y="${m.t - 12}" width="${bw}" height="${ih + 12}" fill="transparent" data-tip="${esc(it.tip)}"${dd(it.det)}/>`;
   });
   return s + '</svg>';
 }
@@ -349,11 +483,11 @@ function barrasH(itens) {
     s += `<text class="eixo" x="${m.l - 6}" y="${y + rowH / 2 + 4}" text-anchor="end">${esc(it.rot)}</text>`;
     s += `<path d="M${m.l},${y + 4} H${m.l + w - 4} Q${m.l + w},${y + 4} ${m.l + w},${y + 8} V${y + 4 + h - 4} Q${m.l + w},${y + 4 + h} ${m.l + w - 4},${y + 4 + h} H${m.l} Z" fill="var(--azul)"/>`;
     s += `<text class="val" x="${m.l + w + 5}" y="${y + rowH / 2 + 4}">${nf(it.v)}</text>`;
-    s += `<rect x="0" y="${y}" width="${W}" height="${rowH}" fill="transparent" data-tip="${esc(it.tip)}"/>`;
+    s += `<rect x="0" y="${y}" width="${W}" height="${rowH}" fill="transparent" data-tip="${esc(it.tip)}"${dd(it.det)}/>`;
   });
   return s + '</svg>';
 }
-function agrupado(cods, meses, val, H = 260) {
+function agrupado(cods, meses, val, detFn, H = 260) {
   if (!cods.length) return '<div class="vazio">Sem defeitos lançados no mês.</div>';
   const cores = ['var(--m1)', 'var(--m2)', 'var(--m3)', 'var(--m4)'];
   const m = { l: 34, r: 6, t: 18, b: 22 }, iw = W * 1.8 - m.l - m.r, ih = H - m.t - m.b, WW = W * 1.8;
@@ -370,10 +504,89 @@ function agrupado(cods, meses, val, H = 260) {
     });
     s += `<text class="eixo" x="${m.l + gw * i + gw / 2}" y="${H - 5}" text-anchor="middle">${esc(c)}</text>`;
     const tip = `<b>${c}</b> ${esc(D.desc[c] || '')}<br>` + meses.map(ms => `${mesLbl(ms)}: ${nf(val(c, ms))}`).join(' · ');
-    s += `<rect x="${m.l + gw * i}" y="${m.t - 10}" width="${gw}" height="${ih + 10}" fill="transparent" data-tip="${esc(tip)}"/>`;
+    s += `<rect x="${m.l + gw * i}" y="${m.t - 10}" width="${gw}" height="${ih + 10}" fill="transparent" data-tip="${esc(tip)}"${dd(detFn && detFn(c))}/>`;
   });
   return s + `<line x1="${m.l}" x2="${WW - m.r}" y1="${m.t + ih}" y2="${m.t + ih}" stroke="#D1D5DB"/></svg>`;
 }
+
+// ---------- detalhes (clicar num gráfico mostra de onde vem o número, como no BI) ----------
+const DET = [];
+const det = ctx => (DET.push(ctx), DET.length - 1);
+const dd = i => (i === null || i === undefined ? '' : ` data-det="${i}"`);
+const filtroNome = () => F.posto ? `${nomePosto(F.posto)} · ${nomeArea(D.setor[F.posto].a)}` : F.area ? nomeArea(F.area) : 'Todas as áreas';
+const DSEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const barra = (v, max) => `<span class="mb"><i style="width:${max > 0 ? Math.max(2, v / max * 100) : 0}%"></i></span>`;
+
+function abrirDetalhe(c) {
+  const sets = new Set(c.sets);
+  let linhas, diario;
+  if (c.ini) { linhas = D.dias.filter(g => g.d >= c.ini && g.d <= c.fim && sets.has(g.s)); diario = true; }
+  else if (D.primeiroDia && D.primeiroDia <= c.m0 + '-01') {
+    linhas = D.dias.filter(g => { const m = g.d.slice(0, 7); return m >= c.m0 && m <= c.m1 && sets.has(g.s); }); diario = true;
+  } else { linhas = D.meses.filter(g => g.m >= c.m0 && g.m <= c.m1 && sets.has(g.s)); diario = false; }
+  const val = g => c.cod ? (+(g.q || {})[c.cod] || 0) : (+g.r || 0);
+  const agrupa = chave => {
+    const m = new Map();
+    linhas.forEach(g => {
+      const k = chave(g), x = m.get(k) || { k, v: 0, p: 0, rc: 0, n: 0 };
+      x.v += val(g); x.p += +g.p || 0; x.rc += +g.rc || 0; x.n += +g.n || 0; m.set(k, x);
+    });
+    return [...m.values()];
+  };
+  const t = soma(linhas), total = linhas.reduce((s, g) => s + val(g), 0);
+  const ref = x => x.p > 0 ? pct(x.rc / x.p) : '—';
+  const nomeV = c.cod ? `peças com ${esc(c.cod)}` : 'peças ruins';
+  const tabela = (tit, cab, itens, rot, extra = true) => {
+    if (!itens.length) return '';
+    const max = Math.max(...itens.map(x => x.v));
+    return `<section class="dbox"><h3>${tit}</h3><table class="tab"><thead><tr><th>${cab}</th><th class="n">${c.cod ? 'Qtd' : 'Ruins'}</th><th class="n">%</th>${extra ? '<th class="n">Peças</th><th class="n">' + (c.cod ? 'Refugo geral' : 'Refugo') + '</th>' : ''}<th></th></tr></thead><tbody>${
+      itens.map(x => `<tr><td>${rot(x)}</td><td class="n"><b>${nf(x.v)}</b></td><td class="n">${total ? pct(x.v / total) : '—'}</td>${extra ? `<td class="n">${nf(x.p)}</td><td class="n">${ref(x)}</td>` : ''}<td class="bcel">${barra(x.v, max)}</td></tr>`).join('')
+    }</tbody></table></section>`;
+  };
+  const postos = agrupa(g => g.s).filter(x => x.v > 0 || x.p > 0).sort((a, b) => b.v - a.v || b.p - a.p);
+  let h = `<div class="dcab"><div><div class="deyebrow">${c.cod ? 'Detalhe do defeito' : 'Origem dos dados'}</div>
+    <h2>${esc(c.tit)}${c.cod ? ` · <span class="cod">${esc(c.cod)}</span> ${esc(D.desc[c.cod] || '')}` : ''}</h2><div class="dper">${esc(c.per)}</div></div>
+    <button type="button" class="dfechar" data-fechar aria-label="Fechar">×</button></div>
+    <div class="dkpis"><div><b>${nf(total)}</b><span>${nomeV}</span></div><div><b>${t.pi ? '≈ ' : ''}${nf(t.p)}</b><span>peças inspecionadas</span></div>
+    <div><b>${t.ref === null ? '—' : pct(t.ref)}</b><span>${c.cod ? 'refugo geral' : 'refugo'}</span></div><div><b>${nf(t.n)}</b><span>lançamentos</span></div></div>`;
+  if (!linhas.length) h += '<div class="vazio">Nenhum lançamento neste recorte.</div>';
+  else {
+    h += '<div class="dgrade">';
+    h += tabela('Por posto', 'Posto', postos, x => `<b>${esc(nomePosto(x.k))}</b> <em>${esc(nomeArea(D.setor[x.k]?.a))}</em>`);
+    if (diario) h += tabela('Por turno', 'Turno', agrupa(g => g.t || '—').sort((a, b) => b.v - a.v), x => esc(x.k));
+    if (!c.cod) {
+      const q = topCod(t.q), qtot = q.reduce((s, e) => s + e[1], 0);
+      if (q.length) {
+        const max = q[0][1];
+        h += `<section class="dbox"><h3>Códigos de defeito</h3><table class="tab"><thead><tr><th>Código</th><th>Erro</th><th class="n">Qtd</th><th class="n">%</th><th></th></tr></thead><tbody>${
+          q.slice(0, 12).map(([k, v]) => `<tr><td class="cod">${esc(k)}</td><td class="err">${esc(D.desc[k] || '')}</td><td class="n"><b>${nf(v)}</b></td><td class="n">${pct(v / qtot)}</td><td class="bcel">${barra(v, max)}</td></tr>`).join('')
+        }</tbody></table>${q.length > 12 ? `<div class="total">+ ${q.length - 12} códigos com menos ocorrências</div>` : ''}</section>`;
+      }
+    }
+    // linha do tempo: por dia (até ~5 semanas) ou por mês
+    const curto = diario && (c.ini || c.m0 === c.m1);
+    if (curto) h += tabela('Por dia', 'Dia', agrupa(g => g.d).sort((a, b) => a.k.localeCompare(b.k)), x => `${DSEM[dt(x.k).getDay()]} ${x.k.slice(8)}/${x.k.slice(5, 7)}`);
+    else h += tabela('Por mês', 'Mês', agrupa(g => (g.d || g.m).slice(0, 7)).sort((a, b) => a.k.localeCompare(b.k)), x => mesLbl(x.k));
+    // quem lança nesses postos
+    const gente = new Map();
+    D.ops.forEach(o => {
+      if (!o.o || !sets.has(o.s) || !(+o.n90 || 0)) return;
+      const k = o.s + '|' + chaveNome(o.o), p = gente.get(k) || { nome: bonitoNome(o.o), s: o.s, turnos: new Set(), r: 9 };
+      if (o.t) p.turnos.add(o.t); if (typeof o.r === 'number') p.r = Math.min(p.r, o.r); gente.set(k, p);
+    });
+    const lista = [...gente.values()].sort((a, b) => nomePosto(a.s).localeCompare(nomePosto(b.s), 'pt-BR') || a.nome.localeCompare(b.nome, 'pt-BR'));
+    if (lista.length) h += `<section class="dbox"><h3>Quem lança nesses postos <small>(Buy Off, últimos 90 dias)</small></h3>${lista.map(p => {
+      const sit = SITUACAO[p.r];
+      return `<div class="cl"><span><b>${esc(p.nome)}</b> <em>· ${esc(nomePosto(p.s))} · ${esc([...p.turnos].sort().join('/'))}</em></span>${sit ? `<span class="sit ${sit[1]}">${sit[0]}</span>` : ''}</div>`;
+    }).join('')}</section>`;
+    h += '</div>';
+    if (!diario) h += '<div class="total">Turno e dia a dia só existem para os últimos 90 dias; aqui aparecem os totais do mês.</div>';
+  }
+  $('detCorpo').innerHTML = h;
+  $('detalhe').hidden = false; document.body.classList.add('travado');
+  $('detCorpo').scrollTop = 0; dicaEl.style.display = 'none';
+}
+function fecharDetalhe() { $('detalhe').hidden = true; document.body.classList.remove('travado'); }
 
 // ---------- painel ----------
 const SITUACAO = [['Lançou hoje', 'ok'], ['Lançando', 'ok'], ['Parado 4+ dias', 'at'], ['Parado 7+ dias', 'ru']];
@@ -385,40 +598,48 @@ function render() {
   }
   const R = resolve();
   renderFiltros(R);
-  $('hora').textContent = 'atualizado às ' + hora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  $('hora').textContent = fict ? 'dados fictícios · jan/25 a dez/27' : 'atualizado às ' + hora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   const av = [];
+  if (fict) av.push('DADOS FICTÍCIOS (jan/2025 a dez/2027), só para demonstração: nenhum número desta tela é real. Expedição e Montagem aparecem aqui só como exemplo. Para voltar aos dados reais, desligue o botão "Dados fictícios".');
   if (!D.v3) av.push('Por enquanto só aparece a Pintura, e a tendência cobre só os últimos 90 dias: a Usinagem e os 12 meses entram quando o Apps Script do Buy Off for atualizado (painel v3).');
   if (R.sem.fim < D.primeiroDia) av.push('A semana escolhida é anterior aos últimos 90 dias: os números da semana não estão disponíveis. Os do mês continuam valendo.');
-  $('avisos').innerHTML = av.map(a => `<div class="aviso">${esc(a)}</div>`).join('');
+  $('avisos').innerHTML = av.map((a, i) => `<div class="aviso${fict && i === 0 ? ' fict' : ''}">${esc(a)}</div>`).join('');
 
   // semana
   const semAnt = semanaDe(addDias(R.sem.ini, -7));
   // semana em andamento: compara com a semana anterior até o mesmo dia (seg a hoje x seg a "hoje - 7")
-  const parcial = R.hoje >= R.sem.ini && R.hoje < R.sem.fim;
+  // (nos dados fictícios a semana já está completa, então compara semana cheia)
+  const parcial = !fict && R.hoje >= R.sem.ini && R.hoje < R.sem.fim;
   const tSem = soma(diasEntre(R.sem.ini, R.sem.fim)), tAnt = soma(diasEntre(semAnt.ini, parcial ? addDias(R.hoje, -7) : semAnt.fim));
   const topSem = topCod(tSem.q)[0];
   const varia = tAnt.r > 0 ? (tSem.r - tAnt.r) / tAnt.r : null;
   // mês
   const tMes = soma(doMes(R.mes)), tMesAnt = soma(doMes(mesMais(R.mes, -1)));
+  // detalhes ao clicar: cada barra, ponto, linha e cartão guarda o recorte de dados que o originou
+  DET.length = 0;
+  const SETS = D.setores.filter(passa), FN = filtroNome();
+  const dSem = s => ({ tit: FN, per: `${semLbl(s)} · ${s.ini.slice(8)}/${s.ini.slice(5, 7)} a ${s.fim.slice(8)}/${s.fim.slice(5, 7)}/${s.fim.slice(0, 4)}`, ini: s.ini, fim: s.fim, sets: SETS });
+  const dMes = (m0, m1 = m0) => ({ tit: FN, per: m0 === m1 ? mesLbl(m0) : `${mesLbl(m0)} a ${mesLbl(m1)}`, m0, m1, sets: SETS });
+  const kd = ctx => ` data-det="${det(ctx)}" data-tip="Clique para ver os detalhes"`;
   $('kpis').innerHTML = `
-    <div class="kpi"><span>Erros apontados na semana</span><b>${nf(tSem.r)}</b><small>${semLbl(R.sem)} · ${R.sem.ano}${parcial ? ' · em andamento' : ''} · peças ruins</small></div>
-    <div class="kpi"><span>Variação vs semana anterior</span><b class="${varia === null ? '' : varia > 0 ? 'sobe' : 'desce'}">${varia === null ? '—' : (varia > 0 ? '▲ ' : varia < 0 ? '▼ ' : '') + pct(Math.abs(varia))}</b><small>Semana anterior${parcial ? ' (seg a ' + ['dom','seg','ter','qua','qui','sex','sáb'][dt(R.hoje).getDay()] + ')' : ''}: ${nf(tAnt.r)} peças</small></div>
-    <div class="kpi"><span>Maior ocorrência da semana</span><b>${topSem ? esc(topSem[0]) : '—'}</b><small>${topSem ? nf(topSem[1]) + ' peças na semana' : 'nenhum código lançado'}</small></div>
-    <div class="kpi desc"><span>Descrição da maior ocorrência</span><b>${topSem ? esc(D.desc[topSem[0]] || '') : '—'}</b><small>&nbsp;</small></div>
-    <div class="kpi"><span>Total no mês</span><b>${nf(tMes.r)}</b><small>${mesLbl(R.mes)} · refugo ${tMes.ref === null ? '—' : pct(tMes.ref)} · mês anterior: ${nf(tMesAnt.r)}</small></div>`;
+    <div class="kpi"${kd(dSem(R.sem))}><span>Erros apontados na semana</span><b>${nf(tSem.r)}</b><small>${semLbl(R.sem)} · ${R.sem.ano}${parcial ? ' · em andamento' : ''} · peças ruins</small></div>
+    <div class="kpi"${kd(dSem(semAnt))}><span>Variação vs semana anterior</span><b class="${varia === null ? '' : varia > 0 ? 'sobe' : 'desce'}">${varia === null ? '—' : (varia > 0 ? '▲ ' : varia < 0 ? '▼ ' : '') + pct(Math.abs(varia))}</b><small>Semana anterior${parcial ? ' (seg a ' + ['dom','seg','ter','qua','qui','sex','sáb'][dt(R.hoje).getDay()] + ')' : ''}: ${nf(tAnt.r)} peças</small></div>
+    <div class="kpi"${topSem ? kd({ ...dSem(R.sem), cod: topSem[0] }) : ''}><span>Maior ocorrência da semana</span><b>${topSem ? esc(topSem[0]) : '—'}</b><small>${topSem ? nf(topSem[1]) + ' peças na semana' : 'nenhum código lançado'}</small></div>
+    <div class="kpi desc"${topSem ? kd({ ...dSem(R.sem), cod: topSem[0] }) : ''}><span>Descrição da maior ocorrência</span><b>${topSem ? esc(D.desc[topSem[0]] || '') : '—'}</b><small>&nbsp;</small></div>
+    <div class="kpi"${kd(dMes(R.mes))}><span>Total no mês</span><b>${nf(tMes.r)}</b><small>${mesLbl(R.mes)} · refugo ${tMes.ref === null ? '—' : pct(tMes.ref)} · mês anterior: ${nf(tMesAnt.r)}</small></div>`;
 
   // últimas 4 semanas
   const sems = [3, 2, 1, 0].map(k => semanaDe(addDias(R.sem.ini, -7 * k)));
   $('gSem').innerHTML = barrasV(sems.map(s => {
     const t = soma(diasEntre(s.ini, s.fim));
-    return { v: t.r, rot: semLbl(s), tip: `<b>${semLbl(s)}</b> · ${s.ini.slice(8)}/${s.ini.slice(5, 7)} a ${s.fim.slice(8)}/${s.fim.slice(5, 7)}<br>${nf(t.r)} peças ruins · ${t.pi ? '≈ ' : ''}${nf(t.p)} peças · refugo ${t.ref === null ? '—' : pct(t.ref)}` };
+    return { v: t.r, rot: semLbl(s), det: det(dSem(s)), tip: `<b>${semLbl(s)}</b> · ${s.ini.slice(8)}/${s.ini.slice(5, 7)} a ${s.fim.slice(8)}/${s.fim.slice(5, 7)}<br>${nf(t.r)} peças ruins · ${t.pi ? '≈ ' : ''}${nf(t.p)} peças · refugo ${t.ref === null ? '—' : pct(t.ref)}` };
   }));
   // tendência 12 meses
   const ms12 = []; for (let k = 11; k >= 0; k--) ms12.push(mesMais(R.mes, -k));
   const temMes = new Set(D.meses.map(g => g.m));
   $('gMes').innerHTML = linha(ms12.map(m => {
     const t = soma(doMes(m));
-    return { v: temMes.has(m) ? t.r : null, rot: mesLbl(m).slice(0, 3), tip: `<b>${mesLbl(m)}</b><br>${temMes.has(m) ? `${nf(t.r)} peças ruins · refugo ${t.ref === null ? '—' : pct(t.ref)}` : 'sem lançamentos'}` };
+    return { v: temMes.has(m) ? t.r : null, rot: mesLbl(m).slice(0, 3), det: temMes.has(m) ? det(dMes(m)) : null, tip: `<b>${mesLbl(m)}</b><br>${temMes.has(m) ? `${nf(t.r)} peças ruins · refugo ${t.ref === null ? '—' : pct(t.ref)}` : 'sem lançamentos'}` };
   }));
   // por área (ou por posto, quando uma área está escolhida)
   const grupos = F.area ? D.setores.filter(s => D.setor[s].a === F.area && (!F.posto || s === F.posto)).map(s => [s, [s]])
@@ -428,27 +649,30 @@ function render() {
   const itArea = grupos.map(([id, sets]) => {
     const t = soma(linhasSem.filter(g => sets.includes(g.s) && passa(g.s)));
     const nome = F.area ? nomePosto(id) : nomeArea(id).toUpperCase();
-    return { v: t.r, rot: nome.length > 12 ? nome.slice(0, 11) + '…' : nome, tip: `<b>${esc(nome)}</b><br>${nf(t.r)} peças ruins · refugo ${t.ref === null ? '—' : pct(t.ref)}` };
+    const ctx = { ...dSem(R.sem), tit: F.area ? `${nomePosto(id)} · ${nomeArea(F.area)}` : nomeArea(id), sets: sets.filter(passa) };
+    return { v: t.r, rot: nome.length > 12 ? nome.slice(0, 11) + '…' : nome, det: det(ctx), tip: `<b>${esc(nome)}</b><br>${nf(t.r)} peças ruins · refugo ${t.ref === null ? '—' : pct(t.ref)}` };
   });
   $('gArea').innerHTML = barrasV(F.area ? itArea.sort((a, b) => b.v - a.v).slice(0, 8) : itArea);
 
   // top 10 do mês
   const top = topCod(tMes.q), totQ = top.reduce((s, e) => s + e[1], 0), top10 = top.slice(0, 10);
+  const dCod = c => det({ ...dMes(R.mes), cod: c });
   $('tTop').textContent = 'Top 10 ocorrências do mês · ' + mesLbl(R.mes);
-  $('tabTop').innerHTML = top10.length ? `<table class="tab"><thead><tr><th>#</th><th>Código</th><th>Erro</th><th class="n">Qtd</th><th class="n">% mês</th></tr></thead><tbody>${
-    top10.map(([c, q], i) => `<tr><td>${i + 1}</td><td class="cod">${esc(c)}</td><td class="err">${esc(D.desc[c] || '')}</td><td class="n"><b>${nf(q)}</b></td><td class="n">${pct(q / totQ)}</td></tr>`).join('')
+  $('tabTop').innerHTML = top10.length ? `<table class="tab clicavel"><thead><tr><th>#</th><th>Código</th><th>Erro</th><th class="n">Qtd</th><th class="n">% mês</th></tr></thead><tbody>${
+    top10.map(([c, q], i) => `<tr data-det="${dCod(c)}" data-tip="Clique para ver os detalhes"><td>${i + 1}</td><td class="cod">${esc(c)}</td><td class="err">${esc(D.desc[c] || '')}</td><td class="n"><b>${nf(q)}</b></td><td class="n">${pct(q / totQ)}</td></tr>`).join('')
     }</tbody></table><div class="total">Total do mês ${mesLbl(R.mes)}: ${nf(totQ)} peças com código de defeito</div>` : '<div class="vazio">Nenhum defeito lançado no mês.</div>';
-  $('gTop').innerHTML = barrasH(top10.map(([c, q]) => ({ v: q, rot: c, tip: `<b>${esc(c)}</b> ${esc(D.desc[c] || '')}<br>${nf(q)} peças · ${pct(q / totQ)} do mês` })));
+  $('gTop').innerHTML = barrasH(top10.map(([c, q]) => ({ v: q, rot: c, det: dCod(c), tip: `<b>${esc(c)}</b> ${esc(D.desc[c] || '')}<br>${nf(q)} peças · ${pct(q / totQ)} do mês` })));
   const porPosto = D.setores.filter(passa).map(s => ({ s, t: soma(D.meses.filter(g => g.m === R.mes && g.s === s)) })).filter(x => x.t.r > 0).sort((a, b) => b.t.r - a.t.r).slice(0, 10);
   $('gPosto').innerHTML = barrasH(porPosto.map(({ s, t }) => {
     const nome = nomePosto(s);
-    return { v: t.r, rot: nome.length > 13 ? nome.slice(0, 12) + '…' : nome, tip: `<b>${esc(nome)}</b> · ${esc(nomeArea(D.setor[s].a))}<br>${nf(t.r)} peças ruins · refugo ${t.ref === null ? '—' : pct(t.ref)}` };
+    return { v: t.r, rot: nome.length > 13 ? nome.slice(0, 12) + '…' : nome, det: det({ ...dMes(R.mes), tit: `${nome} · ${nomeArea(D.setor[s].a)}`, sets: [s] }),
+             tip: `<b>${esc(nome)}</b> · ${esc(nomeArea(D.setor[s].a))}<br>${nf(t.r)} peças ruins · refugo ${t.ref === null ? '—' : pct(t.ref)}` };
   }));
 
   // evolução do top 10 nos últimos 4 meses
   const ms4 = [3, 2, 1, 0].map(k => mesMais(R.mes, -k)), qMes = {};
   ms4.forEach(m => { qMes[m] = soma(doMes(m)).q; });
-  $('gEvo').innerHTML = agrupado(top10.map(e => e[0]), ms4, (c, m) => qMes[m][c] || 0);
+  $('gEvo').innerHTML = agrupado(top10.map(e => e[0]), ms4, (c, m) => qMes[m][c] || 0, c => det({ ...dMes(ms4[0], ms4[3]), cod: c }));
 
   renderColab();
 }
@@ -481,21 +705,35 @@ $('fSem').addEventListener('change', muda('sem'));
 $('fArea').addEventListener('change', muda('area', ['posto']));
 $('fPosto').addEventListener('change', muda('posto'));
 $('atualizar').addEventListener('click', carregar);
+$('ficticio').addEventListener('click', () => {
+  fict = !fict; sessionStorage.setItem('bo-ficticio', fict ? '1' : '0');
+  Object.assign(F, { ano: 'auto', mes: 'auto', sem: 'auto', area: '', posto: '' });
+  aplicaModo();
+});
 // dica: qualquer marca com data-tip
 const dicaEl = $('dica');
 function dica(e) {
   const t = e.target.closest && e.target.closest('[data-tip]');
   if (!t) { dicaEl.style.display = 'none'; return; }
-  dicaEl.innerHTML = t.dataset.tip; dicaEl.style.display = 'block';
+  if (e.pointerType === 'touch' && t.dataset.det) { dicaEl.style.display = 'none'; return; }   // no celular o toque já abre o detalhe
+  dicaEl.innerHTML = t.dataset.tip + (t.dataset.det && !t.dataset.tip.startsWith('Clique') ? '<span class="dclique">clique para ver os detalhes</span>' : '');
+  dicaEl.style.display = 'block';
   const r = t.getBoundingClientRect(), w = dicaEl.offsetWidth;
   dicaEl.style.left = Math.min(Math.max(r.left + r.width / 2, w / 2 + 6), innerWidth - w / 2 - 6) + 'px';
   dicaEl.style.top = Math.max(r.top, dicaEl.offsetHeight + 16) + 'px';
 }
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-fechar]') || e.target.id === 'detalhe') { fecharDetalhe(); return; }
+  const t = e.target.closest('[data-det]');
+  if (t && !t.closest('#detalhe') && DET[+t.dataset.det]) abrirDetalhe(DET[+t.dataset.det]);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('detalhe').hidden) fecharDetalhe(); });
 document.addEventListener('pointermove', dica);
 document.addEventListener('pointerdown', dica);
 addEventListener('scroll', () => { dicaEl.style.display = 'none'; }, { passive: true });
 setInterval(() => { if (!document.hidden) carregar(); }, ATUALIZA_MIN * 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && hora && Date.now() - hora > ATUALIZA_MIN * 60000) carregar(); });
+if (fict) aplicaModo();
 carregar();
 </script>
 </body>
