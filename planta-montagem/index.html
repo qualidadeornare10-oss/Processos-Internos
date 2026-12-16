@@ -1222,15 +1222,15 @@ bLbl.onclick = () => { nomesOn = bLbl.classList.toggle('on'); atualizaNomes(); }
 atualizaNomes();
 mudaArea('', false);
 
-/* ---------- Grupos: de longe, os setores vizinhos da mesma categoria viram uma bolha; de perto, separam ---------- */
-const GRUPO_PX = MOBILE ? 62 : 125, PERTO = 40;   // distância na tela para juntar; abaixo de PERTO metros, tudo separado
+/* ---------- Grupos: de longe, uma bolha por departamento (categoria); aproximando, ela se divide; de perto, um ponto por setor ---------- */
+const GRUPO_PX = MOBILE ? 62 : 125, PERTO = 40, GERAL = 78;   // acima de GERAL metros, uma bolha por departamento; distância na tela para juntar; abaixo de PERTO metros, tudo separado
 const bolhas = []; let chaveGrupo = '';
 function agrupa() {
-  const dist = camera.position.distanceTo(controls.target), chave = [Math.round(dist / 5), area, selId, nomesOn, view.clientHeight].join();
+  const dist = camera.position.distanceTo(controls.target), chave = [Math.round(dist / 5), dist > GERAL * LONGE, area, selId, nomesOn, view.clientHeight].join();
   if (chave === chaveGrupo) return;
   chaveGrupo = chave;
   bolhas.splice(0).forEach(b => { scene.remove(b); b.element.remove(); });
-  const raio = dist < PERTO ? 0 : GRUPO_PX * 2 * Math.tan(camera.fov * Math.PI / 360) * dist / view.clientHeight;   // em metros
+  const raio = dist > GERAL * LONGE ? Infinity : dist < PERTO ? 0 : GRUPO_PX * 2 * Math.tan(camera.fov * Math.PI / 360) * dist / view.clientHeight;   // em metros
   Object.keys(CAT).forEach(cat => {
     const gs = Object.values(setorObj).filter(o => o.s.cat === cat && naArea(o.s) && o.s.id !== selId).map(o => ({ l: [o], x: o.r.cx, z: o.r.cz }));
     for (;;) {   // junta sempre o par mais próximo
@@ -1242,6 +1242,8 @@ function agrupa() {
     }
     gs.forEach(g => {
       const junto = g.l.length > 1;
+      // a bolha fica em cima do setor mais central do grupo, nunca num lugar vazio
+      const c = g.l.reduce((a, o) => Math.hypot(o.r.cx - g.x, o.r.cz - g.z) < Math.hypot(a.r.cx - g.x, a.r.cz - g.z) ? o : a);
       g.l.forEach(o => o.lbl.visible = !junto);
       if (!junto) return;
       const el = document.createElement('div'); el.className = 'grp'; el.style.background = hex(CAT[cat].cor);
@@ -1254,7 +1256,7 @@ function agrupa() {
         const tam = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)), d = Math.min(dist * .6, Math.max(20, tam * 1.1 + 8) * LONGE);
         flyTo(new THREE.Vector3(x, .5, z), new THREE.Vector3(x + d * .46, d * .63, z + d * .62));
       });
-      const b = new CSS2DObject(el); b.position.set(g.x, 2.8, g.z); scene.add(b); bolhas.push(b);
+      const b = new CSS2DObject(el); b.position.set(c.r.cx, 2.8, c.r.cz); scene.add(b); bolhas.push(b);
     });
   });
   if (selId) setorObj[selId].lbl.visible = true;
