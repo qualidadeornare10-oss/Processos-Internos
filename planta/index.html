@@ -76,9 +76,6 @@
                 padding: 3px 8px; border-radius: 6px; cursor: pointer; text-transform: none; letter-spacing: 0; }
   .per button.on { background: var(--navy); color: var(--yellow); border-color: var(--navy); }
   .bo p { font-size: 13px; color: var(--muted); line-height: 1.45; margin-top: 6px; }
-  .bo form { display: flex; gap: 6px; margin-top: 8px; }
-  .bo input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 14px; }
-  .bo .ent { border: 0; background: var(--navy); color: var(--yellow); font: inherit; font-size: 14px; font-weight: 800; padding: 8px 14px; border-radius: 8px; cursor: pointer; }
   .bo .erro { color: #B91C1C; font-weight: 700; }
   .bo .acoes { display: flex; gap: 12px; margin-top: 8px; font-size: 12px; }
   .bo .acoes button { border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 0; }
@@ -878,12 +875,11 @@ function select(id, fly) {
 
 /* =====================================================================
    BUY OFF — números do apontamento (repositório apontamento-byoff).
-   A leitura usa a CHAVE_CONTROLE, que a pessoa digita uma vez e fica
-   guardada só neste aparelho. A chave nunca fica no código do site.
+   Usa a ação "painel" do Apps Script: não pede chave e devolve só
+   totais por setor e dia (sem nomes). Nenhuma chave fica no site.
    ===================================================================== */
 const BO_URL = 'https://script.google.com/macros/s/AKfycbxtB7gWnI8zbeGMkJGh0ulFKONBBezkV8tbYqJUIl1CXhkCbEQ__VDBfY2SE1c4ru8/exec';
-const BO_CHAVE = 'ornare.buyoff.chave';
-const BO_PECAS_POR_PILHA = 125;   // mesmo valor do formulário do Buy Off
+const BO_ATUALIZA_MIN = 5;   // relê os totais a cada 5 minutos com a página aberta
 // setor do Buy Off → setor da planta (o "Tagliabue" do Buy Off é a Lixadeira Maclinea)
 const BO_SETOR = {
   'tagliabue': 'tagliabue', 'ibotic': 'ibotic', 'polimento': 'polimento',
@@ -902,56 +898,48 @@ const BO_DESC = {
   Q177: 'Excesso de massa', Q179: 'Etiqueta colocada do lado errado', Q201: 'Risco na peça', Q202: 'Marca da etiqueta na peça',
   Q206: 'Marca do rolo', Q207: 'Peça queimada'
 };
-const PERIODOS = [[7, '7 dias'], [30, '30 dias'], [0, 'Tudo']];
+const PERIODOS = [[7, '7 dias'], [30, '30 dias'], [90, '90 dias']];
 const boEl = document.getElementById('bo');
-let boRegs = null, boDias = 7, boEstado = 'sem-chave', boErro = '', boHora = null;
+// estado: carregando | ok | sem-painel (servidor ainda sem a ação "painel") | erro
+let boDiasDados = null, boDias = 7, boEstado = 'carregando', boHora = null, boCarregando = false;
 
-function boLerChave() { try { return localStorage.getItem(BO_CHAVE) || ''; } catch (_) { return ''; } }
-function boGuardarChave(k) { try { k ? localStorage.setItem(BO_CHAVE, k) : localStorage.removeItem(BO_CHAVE); } catch (_) {} }
 const nf = n => Math.round(n).toLocaleString('pt-BR');
 const pctTxt = (a, b) => b ? (a / b * 100).toFixed(1).replace('.', ',') + '%' : '-';
 
 async function boCarregar() {
-  const chave = boLerChave();
-  if (!chave) { boEstado = 'sem-chave'; boRender(); return; }
-  boEstado = 'carregando'; boRender();
+  if (boCarregando) return;
+  boCarregando = true;
+  if (!boDiasDados) { boEstado = 'carregando'; boRender(); }
   const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 30000);
   try {
     // text/plain evita o "preflight" de CORS, que o Apps Script não responde
     const r = await fetch(BO_URL, {
-      method: 'POST', body: JSON.stringify({ acao: 'listar', chave }), headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      method: 'POST', body: JSON.stringify({ acao: 'painel' }), headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       redirect: 'follow', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal: ctrl.signal
     });
     const j = await r.json();
-    if (!j || j.ok !== true) {
-      if (j && j.erro === 'chave_invalida') { boGuardarChave(''); boEstado = 'sem-chave'; boErro = 'Chave inválida. Confira a CHAVE_CONTROLE e tente de novo.'; }
-      else { boEstado = 'erro'; boErro = 'O servidor do Buy Off não respondeu direito. Tente atualizar.'; }
-    } else {
-      boRegs = Array.isArray(j.registros) ? j.registros : []; boEstado = 'ok'; boErro = ''; boHora = new Date();
-    }
+    if (j && j.ok === true && Array.isArray(j.dias)) { boDiasDados = j.dias; boEstado = 'ok'; boHora = new Date(); }
+    else if (!boDiasDados) boEstado = j && j.erro === 'acao_invalida' ? 'sem-painel' : 'erro';
   } catch (_) {
-    boEstado = 'erro'; boErro = 'Sem conexão com o Buy Off. Confira a internet e tente atualizar.';
-  } finally { clearTimeout(timer); }
+    if (!boDiasDados) boEstado = 'erro';   // já tinha dados: mantém os últimos
+  } finally { clearTimeout(timer); boCarregando = false; }
   boRender();
 }
 
-// Soma os lançamentos do período, por setor da planta (ou de todos, com setor = null)
+// Soma os totais do período, por setor da planta (ou de todos, com setor = null)
 function boResumo(setor) {
-  const desde = boDias ? (() => { const d = new Date(); d.setDate(d.getDate() - boDias + 1);
-    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })() : '';
+  const d = new Date(); d.setDate(d.getDate() - boDias + 1);
+  const desde = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const t = { n: 0, pecas: 0, ruins: 0, ruinsContados: 0, pilha: false, cods: {} };
-  (boRegs || []).forEach(r => {
-    const s = BO_SETOR[r.setor];
-    if (!s || (setor && s !== setor) || (desde && String(r.data) < desde)) return;
-    t.n++;
-    const ruins = Number(r.ruins) || 0;
-    t.ruins += ruins;
-    if (r.producao != null) {
-      if (r.unidade === 'Pilha') { t.pilha = true; t.pecas += typeof r.pecas === 'number' ? r.pecas : (Number(r.producao) || 0) * BO_PECAS_POR_PILHA; }
-      else t.pecas += Number(r.producao) || 0;
-      t.ruinsContados += ruins;
-    }
-    for (const k in (r.defeitos || {})) if (BO_DESC[k]) t.cods[k] = (t.cods[k] || 0) + (Number(r.defeitos[k]) || 0);
+  (boDiasDados || []).forEach(g => {
+    const s = BO_SETOR[g.s];
+    if (!s || (setor && s !== setor) || String(g.d) < desde) return;
+    t.n += Number(g.n) || 0;
+    t.pecas += Number(g.p) || 0;
+    t.ruins += Number(g.r) || 0;
+    t.ruinsContados += Number(g.rc) || 0;
+    if (g.pi) t.pilha = true;
+    for (const k in (g.q || {})) if (BO_DESC[k]) t.cods[k] = (t.cods[k] || 0) + (Number(g.q[k]) || 0);
   });
   return t;
 }
@@ -969,7 +957,7 @@ function numsHTML(t) {
 function boSetorHTML(id) {
   if (!Object.values(BO_SETOR).includes(id)) return '';
   let corpo;
-  if (boEstado !== 'ok') corpo = `<div class="vazio">${boEstado === 'carregando' ? 'Carregando o Buy Off…' : 'Entre com a chave no quadro Buy Off, abaixo, para ver os números deste setor.'}</div>`;
+  if (boEstado !== 'ok') corpo = `<div class="vazio">${boEstado === 'carregando' ? 'Carregando o Buy Off…' : 'Os números do Buy Off não estão disponíveis agora.'}</div>`;
   else {
     const t = boResumo(id);
     if (!t.n) corpo = '<div class="vazio">Nenhum lançamento no período.</div>';
@@ -988,25 +976,19 @@ function boSetorHTML(id) {
 // Quadro geral do Buy Off (no painel lateral)
 function boRender() {
   let h = '';
-  if (boEstado === 'sem-chave') {
-    h = `<h3>Buy Off</h3>
-      <p>Para ver a produção e o refugo de cada setor, digite a <b>CHAVE_CONTROLE</b> do Buy Off. Ela fica guardada só neste aparelho.</p>
-      ${boErro ? `<p class="erro">${boErro}</p>` : ''}
-      <form id="boForm" autocomplete="off">
-        <input id="boChave" type="password" placeholder="Chave de controle" aria-label="Chave de controle do Buy Off" required>
-        <button class="ent" type="submit">Entrar</button>
-      </form>`;
-  } else if (boEstado === 'carregando') {
-    h = '<h3>Buy Off</h3><p>Carregando os lançamentos…</p>';
-  } else if (boEstado === 'erro') {
-    h = `<h3>Buy Off</h3><p class="erro">${boErro}</p>
-      <div class="acoes"><button type="button" data-bo="atualizar">Tentar de novo</button><button type="button" data-bo="sair">Sair</button></div>`;
+  if (boEstado === 'carregando') {
+    h = '<h3>Buy Off</h3><p>Carregando os números do Buy Off…</p>';
+  } else if (boEstado === 'sem-painel' || boEstado === 'erro') {
+    h = `<h3>Buy Off</h3><p class="erro">${boEstado === 'sem-painel'
+        ? 'Buy Off indisponível: o servidor do apontamento ainda não tem a ação "painel".'
+        : 'Sem conexão com o Buy Off agora.'}</p>
+      <div class="acoes"><button type="button" data-bo="atualizar">Tentar de novo</button></div>`;
   } else {
     const t = boResumo(null);
     h = `<h3>Buy Off · Fábrica ${perHTML()}</h3>
       ${t.n ? numsHTML(t) : '<p>Nenhum lançamento no período.</p>'}
-      <div class="acoes"><span style="color:var(--muted)">${nf(t.n)} lançamentos · ${boHora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
-        <button type="button" data-bo="atualizar">Atualizar</button><button type="button" data-bo="sair">Sair</button></div>`;
+      <div class="acoes"><span style="color:var(--muted)">${nf(t.n)} lançamentos · atualizado ${boHora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
+        <button type="button" data-bo="atualizar">Atualizar</button></div>`;
   }
   boEl.innerHTML = h;
   // atualiza o bloco do setor aberto
@@ -1023,22 +1005,15 @@ function boRender() {
   });
 }
 
-boEl.addEventListener('submit', e => {
-  e.preventDefault();
-  const k = document.getElementById('boChave').value.trim();
-  if (!k) return;
-  boGuardarChave(k); boErro = ''; boCarregar();
-});
-// períodos (no quadro e no detalhe) e botões Atualizar / Sair
+// períodos (no quadro e no detalhe) e botão Atualizar
 document.querySelector('aside').addEventListener('click', e => {
   const p = e.target.closest('.per button');
   if (p) { boDias = Number(p.dataset.dias); boRender(); return; }
-  const a = e.target.closest('[data-bo]');
-  if (!a) return;
-  if (a.dataset.bo === 'atualizar') boCarregar();
-  else { boGuardarChave(''); boRegs = null; boEstado = 'sem-chave'; boErro = ''; boRender(); }
+  if (e.target.closest('[data-bo="atualizar"]')) boCarregar();
 });
 boCarregar();
+// com a página aberta (e visível), relê os totais de tempos em tempos
+setInterval(() => { if (!document.hidden) boCarregar(); }, BO_ATUALIZA_MIN * 60000);
 
 /* ---------- Câmera ---------- */
 let anim = null;
