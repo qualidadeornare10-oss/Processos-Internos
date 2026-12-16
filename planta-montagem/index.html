@@ -49,6 +49,12 @@
   .lbl:hover { background: #fff; }
   .lbl.sel { background: var(--navy); color: #fff; border-color: var(--yellow); font-size: 12px; padding: 4px 9px 4px 7px; }
   .lbl.res { color: var(--muted); }
+  /* Setores próximos da mesma categoria viram uma bolha só, com a quantidade */
+  .grp { pointer-events: auto; cursor: pointer; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 999px; border: 2px solid #fff; color: #fff; font-size: 12px;
+         font-weight: 900; display: flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; user-select: none; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+  .grp:hover { border-color: var(--navy); }
+  .grp span { font-size: 11px; font-weight: 700; }
+  @media (max-width: 820px) { .grp { min-width: 21px; height: 21px; padding: 0 5px; font-size: 10.5px; border-width: 1.5px; } }
   /* Só a bolinha de status (botão "Nomes" desligado) */
   .lbl.so-ponto { padding: 3px; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
   .lbl.so-ponto .nm { display: none; }
@@ -1216,6 +1222,44 @@ bLbl.onclick = () => { nomesOn = bLbl.classList.toggle('on'); atualizaNomes(); }
 atualizaNomes();
 mudaArea('', false);
 
+/* ---------- Grupos: de longe, os setores vizinhos da mesma categoria viram uma bolha; de perto, separam ---------- */
+const GRUPO_PX = MOBILE ? 62 : 125, PERTO = 40;   // distância na tela para juntar; abaixo de PERTO metros, tudo separado
+const bolhas = []; let chaveGrupo = '';
+function agrupa() {
+  const dist = camera.position.distanceTo(controls.target), chave = [Math.round(dist / 5), area, selId, nomesOn, view.clientHeight].join();
+  if (chave === chaveGrupo) return;
+  chaveGrupo = chave;
+  bolhas.splice(0).forEach(b => { scene.remove(b); b.element.remove(); });
+  const raio = dist < PERTO ? 0 : GRUPO_PX * 2 * Math.tan(camera.fov * Math.PI / 360) * dist / view.clientHeight;   // em metros
+  Object.keys(CAT).forEach(cat => {
+    const gs = Object.values(setorObj).filter(o => o.s.cat === cat && naArea(o.s) && o.s.id !== selId).map(o => ({ l: [o], x: o.r.cx, z: o.r.cz }));
+    for (;;) {   // junta sempre o par mais próximo
+      let m = raio, par = null;
+      for (let i = 0; i < gs.length; i++) for (let j = i + 1; j < gs.length; j++) { const d = Math.hypot(gs[i].x - gs[j].x, gs[i].z - gs[j].z); if (d < m) { m = d; par = [i, j]; } }
+      if (!par) break;
+      const a = gs[par[0]], b = gs.splice(par[1], 1)[0], n = a.l.length, k = b.l.length;
+      a.x = (a.x * n + b.x * k) / (n + k); a.z = (a.z * n + b.z * k) / (n + k); a.l.push(...b.l);
+    }
+    gs.forEach(g => {
+      const junto = g.l.length > 1;
+      g.l.forEach(o => o.lbl.visible = !junto);
+      if (!junto) return;
+      const el = document.createElement('div'); el.className = 'grp'; el.style.background = hex(CAT[cat].cor);
+      el.innerHTML = (nomesOn ? `<span>${CAT[cat].nome}</span>` : '') + g.l.length;
+      el.title = `${CAT[cat].nome}: ${g.l.map(o => o.s.nome).join(', ')}`;
+      el.addEventListener('click', e => {
+        e.stopPropagation();
+        const xs = g.l.flatMap(o => [o.r.x1, o.r.x2]), zs = g.l.flatMap(o => [o.r.z1, o.r.z2]);
+        const x = (Math.min(...xs) + Math.max(...xs)) / 2, z = (Math.min(...zs) + Math.max(...zs)) / 2;
+        const tam = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)), d = Math.min(dist * .6, Math.max(20, tam * 1.1 + 8) * LONGE);
+        flyTo(new THREE.Vector3(x, .5, z), new THREE.Vector3(x + d * .46, d * .63, z + d * .62));
+      });
+      const b = new CSS2DObject(el); b.position.set(g.x, 2.8, g.z); scene.add(b); bolhas.push(b);
+    });
+  });
+  if (selId) setorObj[selId].lbl.visible = true;
+}
+
 /* ---------- Clique e hover no 3D ---------- */
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
 let down = null, hoverId = null;
@@ -1281,6 +1325,7 @@ renderer.setAnimationLoop(now => {
   controls.update();
   if (!sujo) return;
   sujo = false;
+  agrupa();
   renderer.render(scene, camera);
   labelRenderer.render(scene, camera);
 });
