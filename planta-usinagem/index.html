@@ -130,7 +130,7 @@
   <div id="view">
     <div class="tools">
       <button id="bPlan" class="on">Planta no chão</button>
-      <button id="bLbl" class="on">Nomes</button>
+      <button id="bLbl">Nomes</button>
       <button id="bMov" class="on">Movimento</button>
       <div class="turno" id="turno" role="group" aria-label="Turno">
         <button data-t="" class="on">Todos</button><button data-t="d">Diurno</button><button data-t="n">Noturno</button>
@@ -986,8 +986,8 @@ document.getElementById('bPlan').onclick = e => {
   planOn = on;
   if (tex) { floorMat.map = on ? tex : texLisa; floorMat.needsUpdate = true; }
 };
-// Nomes: ligados no computador; no celular começa só a bolinha do setor
-let nomesOn = !MOBILE;
+// Nomes começam desligados (só a bolinha do setor); o botão "Nomes" liga todos
+let nomesOn = false;
 const bLbl = document.getElementById('bLbl');
 bLbl.classList.toggle('on', nomesOn);
 // Nomes desligados: cada setor mostra só a bolinha; o selecionado mostra o nome
