@@ -1067,6 +1067,12 @@ renderer.setAnimationLoop(now => {
   renderer.render(scene, camera);
   labelRenderer.render(scene, camera);
 });
+// mapa de calor do Buy Off (../buyoff/calor.js)
+window.__planta = { setorObj, OP, pedir: pedirDesenho };
 </script>
+<script>window.CALOR_CFG = { nome: 'da usinagem', codigos: ['Q111', 'Q109', 'Q99', 'Q120', 'Q1', 'Q126', 'Q118', 'Q147', 'Q201', 'Q94'],
+  mapa: { 'skipper-1': 'skipper', 'skipper-2': 'skipper', 'marcenaria': 'marcen', 'holzma-1': 'secc', 'holzma-2': 'secc', 'rover-a': 'rover', 'rover-a-nova': 'rover', 'rover-b': 'rover',
+          'coladeira-madeirado': 'col1', 'coladeira-bp': 'col2', 'coladeira-colorido': 'col3', 'corredor': 'equipe', 'corredor-bp': 'equipe' } };</script>
+<script src="../buyoff/calor.js" defer></script>
 </body>
 </html>

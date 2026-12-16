@@ -957,8 +957,9 @@ let boTemOps = false; // o servidor já manda a lista de quem lança (ação pai
 const nf = n => Math.round(n).toLocaleString('pt-BR');
 const pctTxt = (a, b) => b ? (a / b * 100).toFixed(1).replace('.', ',') + '%' : '-';
 
+let boFictOn = false;   // dados fictícios ligados (botão do mapa de calor)
 async function boCarregar() {
-  if (boCarregando) return;
+  if (boCarregando || boFictOn) return;
   boCarregando = true;
   if (!boDiasDados) { boEstado = 'carregando'; boRender(); }
   const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 30000);
@@ -969,6 +970,7 @@ async function boCarregar() {
       redirect: 'follow', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal: ctrl.signal
     });
     const j = await r.json();
+    if (boFictOn) return;   // ligaram os fictícios enquanto carregava
     if (j && j.ok === true && Array.isArray(j.dias)) {
       boDiasDados = j.dias; boTemOps = Array.isArray(j.ops); boOps = boTemOps ? j.ops : []; boEstado = 'ok'; boHora = new Date();
     }
@@ -1092,7 +1094,7 @@ function boRender() {
       <div class="acoes"><button type="button" data-bo="atualizar">Tentar de novo</button></div>`;
   } else {
     const t = boResumo(null);
-    h = `<h3>Buy Off · Fábrica ${perHTML()}</h3>
+    h = `<h3>Buy Off · Fábrica ${perHTML()}</h3>${boFictOn ? '<p class="erro">DADOS FICTÍCIOS: não são reais. Desligue no botão "Dados fictícios".</p>' : ''}
       ${t.n ? numsHTML(t) : '<p>Nenhum lançamento no período.</p>'}
       <div class="acoes"><span style="color:var(--muted)">${nf(t.n)} lançamentos · atualizado ${boHora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
         <button type="button" data-bo="atualizar">Atualizar</button></div>`;
@@ -1225,6 +1227,16 @@ renderer.setAnimationLoop(now => {
   renderer.render(scene, camera);
   labelRenderer.render(scene, camera);
 });
+// mapa de calor do Buy Off (../buyoff/calor.js). boFict troca o Buy Off do painel e dos bonecos por dados fictícios (ou volta ao real)
+window.__planta = { setorObj, OP, pedir: pedirDesenho, boFict: d => {
+  boFictOn = !!d;
+  if (d) { boDiasDados = d.dias; boOps = d.ops; boTemOps = true; boEstado = 'ok'; boHora = new Date(); boRender(); }
+  else { boDiasDados = null; boOps = []; boCarregar(); }
+} };
 </script>
+<script>window.CALOR_CFG = { nome: 'da pintura', codigos: ['Q94', 'Q72', 'Q81', 'Q79', 'Q96', 'Q92', 'Q1', 'Q74', 'Q177', 'Q206'],
+  mapa: { 'tagliabue': 'tagliabue', 'ibotic': 'ibotic', 'polimento': 'polimento', 'madeirado-uv': 'uv1', 'madeirado-colorido': 'uv2',
+          'aspersul': 'aspersul', 'aspersul-primer': 'primer', 'lixacao-colorido': 'lixacao', 'lixacao-madeirado': 'lixacao', 'sputzza': 'sputza' } };</script>
+<script src="../buyoff/calor.js" defer></script>
 </body>
 </html>
