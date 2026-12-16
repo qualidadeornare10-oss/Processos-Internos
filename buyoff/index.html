@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=0.85">
+<title>Ornare · Dashboard do Buy Off</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --navy: #111827; --yellow: #F5C518; --ink: #1F2937; --muted: #4B5563; --soft: #6B7280; --line: #E5E7EB;
+          --azul: #1E3A8A; --azul-t: #1E3A8A; --sube: #B91C1C; --desce: #0a7d1d;
+          --ok: #0a7d1d; --okbg: #DCFCE7; --at: #92400E; --atbg: #FEF3C7; --ru: #B91C1C; --rubg: #FEE2E2;
+          --m1: #84b9f3; --m2: #338ced; --m3: #1b64be; --m4: #0e3d7e; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; background: #F3F4F6; color: var(--ink); min-height: 100vh; }
+  header { background: var(--navy); color: #fff; padding: 16px 20px; border-bottom: 6px solid var(--yellow); }
+  .wrap { max-width: 1240px; margin: 0 auto; }
+  .voltar { color: #CBD5E1; text-decoration: none; font-size: 14px; font-weight: 700; }
+  .voltar:hover { color: #fff; }
+  .eyebrow { color: var(--yellow); font-size: 11px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; margin-top: 10px; }
+  h1 { font-size: clamp(24px, 5vw, 32px); font-weight: 900; line-height: 1.1; margin-top: 4px; }
+  main { padding: 16px 14px 40px; }
+
+  /* filtros, como na planilha */
+  .filtros { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) auto; gap: 10px 14px; align-items: end; background: #fff;
+             border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  @media (max-width: 900px) { .filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .filtro { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .filtro > span { font-size: 11px; font-weight: 800; color: var(--soft); text-transform: uppercase; letter-spacing: .6px; }
+  select { font: inherit; font-size: 14px; font-weight: 800; border: 1px solid #F0D58A; border-radius: 8px; padding: 7px 8px; background: #FFF6D6;
+           color: var(--ink); width: 100%; text-align: center; text-align-last: center; }
+  .semana-atual { font-size: 15px; font-weight: 900; color: var(--azul); text-align: right; white-space: nowrap; }
+  .semana-atual small { display: block; font-size: 12px; font-weight: 600; color: var(--soft); }
+  .semana-atual button { font: inherit; font-size: 12px; font-weight: 700; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 3px 9px; cursor: pointer; margin-top: 4px; }
+  @media (max-width: 900px) { .semana-atual { text-align: left; } }
+
+  .aviso { margin-top: 12px; background: var(--atbg); color: var(--at); border-radius: 10px; padding: 10px 14px; font-size: 14px; font-weight: 600; }
+  .aviso.erro { background: var(--rubg); color: var(--ru); }
+
+  /* cartões */
+  .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+  @media (max-width: 1000px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpi:last-child { grid-column: 1 / -1; } .kpi.desc b { font-size: 15px; } }
+  .kpi { background: #fff; border: 1px solid #CBD5E1; border-radius: 12px; padding: 10px 12px; text-align: center; display: flex; flex-direction: column; justify-content: space-between; min-height: 104px; }
+  .kpi span { font-size: 11px; font-weight: 800; color: var(--azul); text-transform: uppercase; letter-spacing: .8px; }
+  .kpi b { display: block; font-size: 30px; font-weight: 800; color: var(--azul); margin: 4px 0; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .kpi.desc b { font-size: 18px; font-weight: 900; text-transform: uppercase; }
+  .kpi b.sobe { color: var(--sube); }
+  .kpi b.desce { color: var(--desce); }
+  .kpi small { font-size: 12px; color: var(--muted); }
+
+  /* faixas */
+  .faixa { margin-top: 20px; font-size: 13px; font-weight: 900; color: var(--azul); text-transform: uppercase; letter-spacing: .6px;
+           border-bottom: 3px solid var(--azul); padding-bottom: 4px; }
+  .grade3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+  .grade2 { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-top: 10px; }
+  @media (max-width: 1000px) { .grade3, .grade2 { grid-template-columns: 1fr; } }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; min-width: 0; position: relative; }
+  .card h2 { font-size: 15px; font-weight: 700; color: var(--ink); text-align: center; }
+  .card .sub { font-size: 12px; color: var(--soft); text-align: center; margin-bottom: 6px; }
+  .vazio { color: var(--soft); font-size: 14px; padding: 28px 0; text-align: center; }
+
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .eixo { font-size: 11px; fill: var(--soft); }
+  .val { font-size: 11px; fill: var(--ink); font-weight: 700; }
+  .gl { stroke: #EEF0F3; stroke-width: 1; }
+  [data-tip] { cursor: default; }
+  .dica { position: fixed; pointer-events: none; background: var(--navy); color: #fff; font-size: 13px; line-height: 1.35; border-radius: 8px;
+          padding: 7px 10px; white-space: nowrap; display: none; z-index: 20; transform: translate(-50%, calc(-100% - 12px)); }
+  .dica b { color: var(--yellow); }
+  .legenda { display: flex; gap: 12px; justify-content: center; font-size: 12px; color: var(--muted); margin-bottom: 4px; flex-wrap: wrap; }
+  .legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+
+  /* tabela top 10 */
+  .tab { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .tab th { background: var(--azul); color: #fff; font-size: 11px; font-weight: 800; text-transform: uppercase; padding: 5px 6px; text-align: left; white-space: nowrap; }
+  .tab th.n, .tab td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .tab td { padding: 5px 6px; border-bottom: 1px solid #F1F3F6; }
+  .tab tbody tr:nth-child(even) td { background: #F8FAFC; }
+  .tab td.cod { font-weight: 800; color: var(--azul); }
+  .tab td.err { text-transform: uppercase; font-weight: 600; }
+  .total { font-size: 12px; color: var(--soft); margin-top: 6px; }
+
+  /* colaboradores */
+  .colab-tit { font-size: 12px; font-weight: 900; color: var(--azul); text-transform: uppercase; letter-spacing: .4px; }
+  .colab-tit small { font-weight: 600; color: var(--soft); text-transform: none; letter-spacing: 0; }
+  .colab { max-height: 330px; overflow-y: auto; margin-top: 6px; }
+  .cl { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; padding: 4px 0; border-bottom: 1px solid #F3F4F6; }
+  .cl span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cl b { font-weight: 700; }
+  .cl em { font-style: normal; color: var(--soft); text-transform: uppercase; font-size: 12px; }
+  .sit { display: inline-block; font-size: 11px; font-weight: 800; border-radius: 999px; padding: 2px 8px; white-space: nowrap; flex: none; }
+  .sit.ok { background: var(--okbg); color: var(--ok); }
+  .sit.at { background: var(--atbg); color: var(--at); }
+  .sit.ru { background: var(--rubg); color: var(--ru); }
+
+  footer { text-align: center; font-size: 12px; color: var(--muted); padding: 0 16px 28px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="voltar" href="../">‹ Processos</a>
+    <div class="eyebrow">Ornare · Qualidade</div>
+    <h1>Dashboard do Buy Off</h1>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="filtros" id="filtros">
+      <label class="filtro"><span>Ano</span><select id="fAno"></select></label>
+      <label class="filtro"><span>Mês</span><select id="fMes"></select></label>
+      <label class="filtro"><span>Semana</span><select id="fSem"></select></label>
+      <label class="filtro"><span>Área</span><select id="fArea"></select></label>
+      <label class="filtro"><span>Posto Buy Off</span><select id="fPosto"></select></label>
+      <div class="semana-atual"><span id="semLbl">—</span><small id="hora">Carregando…</small><button type="button" id="atualizar">Atualizar</button></div>
+    </div>
+    <div id="avisos"></div>
+
+    <div class="kpis" id="kpis"></div>
+
+    <div class="faixa">Visão da semana e tendência</div>
+    <div class="grade3">
+      <section class="card"><h2>Últimas 4 semanas</h2><div class="sub">peças ruins por semana</div><div id="gSem"></div></section>
+      <section class="card"><h2>Tendência mensal (12 meses)</h2><div class="sub">peças ruins por mês</div><div id="gMes"></div></section>
+      <section class="card"><h2 id="tArea">Ocorrências por área na semana</h2><div class="sub">peças ruins</div><div id="gArea"></div></section>
+    </div>
+
+    <div class="faixa" id="tTop">Top 10 ocorrências do mês</div>
+    <div class="grade3">
+      <section class="card"><div id="tabTop"></div></section>
+      <section class="card"><h2>Top 10 do mês (código)</h2><div class="sub">peças por código de defeito</div><div id="gTop"></div></section>
+      <section class="card"><h2>Peças ruins por posto (mês)</h2><div class="sub">os 10 postos com mais peças ruins</div><div id="gPosto"></div></section>
+    </div>
+
+    <div class="faixa">Evolução do top 10 (últimos 4 meses) e colaboradores</div>
+    <div class="grade2">
+      <section class="card"><h2>Top 10 do mês: evolução nos últimos 4 meses</h2><div id="gEvo"></div></section>
+      <section class="card"><div class="colab-tit">Colaboradores (Buy Off) <small>· conforme os filtros</small></div><div class="colab" id="colab"></div></section>
+    </div>
+  </div>
+</main>
+<div class="dica" id="dica"></div>
+<footer>Ornare · Qualidade industrial · dados do Apontamento Buy Off (atualiza a cada 5 minutos)</footer>
+
+<script>
+// Mesmo servidor do Apontamento Buy Off usado pela Planta 3D. A ação "painel" não pede chave:
+// devolve só totais (por dia, por mês e por setor) e a lista de quem lança, sem data exata.
+const BO_URL = 'https://script.google.com/macros/s/AKfycbxtB7gWnI8zbeGMkJGh0ulFKONBBezkV8tbYqJUIl1CXhkCbEQ__VDBfY2SE1c4ru8/exec';
+const ATUALIZA_MIN = 5;
+
+// Cadastro da Pintura para o servidor antigo (v2), que ainda não manda áreas, setores e defeitos.
+const PINTURA_V2 = {
+  setores: [['tagliabue', 'TAGLIABUE'], ['ibotic', 'IBOTIC'], ['polimento', 'POLIMENTO'], ['madeirado-uv', 'UV 1'],
+            ['madeirado-colorido', 'UV 2'], ['aspersul', 'ASPERSUL'], ['aspersul-primer', 'ASPERSUL PRIMER'],
+            ['lixacao-colorido', 'LIXAÇÃO COLORIDO'], ['lixacao-madeirado', 'LIXAÇÃO MADEIRADO'], ['sputzza', 'SPUTZZA']],
+  defeitos: { Q1: 'Peça batida', Q65: 'Bordo madeirado não quebrado a quina', Q66: 'Falta pintar o vão padrão', Q72: 'Pintura escorrida',
+    Q73: 'Peça na cor errada', Q74: 'Peça fora de tonalidade', Q76: 'Peça sem pintura', Q77: 'Empapelamento incorreto', Q79: 'Pintura manchada',
+    Q80: 'Pintura desplacando', Q81: 'Pintura com impureza', Q86: 'Falta calafetação Paris', Q87: 'Cola da etiqueta', Q88: 'Marca de cola da lixa na peça',
+    Q92: 'Pintura áspera', Q94: 'Buraco na peça', Q95: 'Preparação incorreta', Q96: 'Pintura com falha', Q99: 'Bordo descolado',
+    Q109: 'Medida errada (espessura / tamanho)', Q111: 'Usinagem serrilhada', Q118: 'Falta de bordo', Q120: 'Bordo aberto', Q126: 'Bordo quebrado',
+    Q147: 'Falta de identificação (etiqueta)', Q154: 'Peça na pilha errada (outro acabamento)', Q156: 'Peça batida do retrabalho',
+    Q157: 'Peça do retrabalho sem identificação', Q166: 'Montagem da pilha errada', Q170: 'Limpeza da esteira Sputzza', Q177: 'Excesso de massa',
+    Q179: 'Etiqueta colocada do lado errado', Q201: 'Risco na peça', Q202: 'Marca da etiqueta na peça', Q206: 'Marca do rolo', Q207: 'Peça queimada' }
+};
+
+// ---------- estado ----------
+let D = null, estado = 'carregando', hora = null, carregando = false;
+const F = { ano: 'auto', mes: 'auto', sem: 'auto', area: '', posto: '' };
+
+// ---------- utilidades ----------
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nf = n => Math.round(n).toLocaleString('pt-BR');
+const pct = (x, c = 1) => (x * 100).toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c }) + '%';
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const dt = s => new Date(s + 'T12:00:00');
+const addDias = (s, n) => { const d = dt(s); d.setDate(d.getDate() + n); return iso(d); };
+const MESES = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+const MESES_L = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+const mesLbl = m => MESES[+m.slice(5, 7) - 1] + '/' + m.slice(2, 4);          // 2026-12 -> DEZ/26
+const mesMais = (m, n) => { let y = +m.slice(0, 4), k = +m.slice(5, 7) - 1 + n; y += Math.floor(k / 12); k = ((k % 12) + 12) % 12; return y + '-' + String(k + 1).padStart(2, '0'); };
+const chaveNome = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+const bonitoNome = s => String(s).toLowerCase().replace(/(^|\s)(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/\b(Da|De|Do|Das|Dos|E)\b/g, w => w.toLowerCase());
+const nomeArea = a => D.area[a]?.nome || a;
+const nomePosto = s => D.setor[s]?.nome || s;
+
+// semana ISO (segunda a domingo), como a coluna "Semana" da planilha
+function semanaDe(s) {
+  const d = dt(s), dia = (d.getDay() + 6) % 7;
+  const seg = new Date(d); seg.setDate(d.getDate() - dia);
+  const qui = new Date(seg); qui.setDate(seg.getDate() + 3);
+  const ano = qui.getFullYear(), jan4 = new Date(ano, 0, 4, 12);
+  const w = 1 + Math.round((qui - jan4) / 86400000 / 7 + ((jan4.getDay() + 6) % 7 - 3) / 7);
+  return { ano, w, ini: iso(seg), fim: addDias(iso(seg), 6), k: iso(seg) };
+}
+const semLbl = s => 'Sem ' + s.w;
+
+// ---------- dados ----------
+function normaliza(j) {
+  const d = { area: {}, areas: [], setor: {}, setores: [], defeitos: {}, dias: Array.isArray(j.dias) ? j.dias : [],
+              ops: Array.isArray(j.ops) ? j.ops : [], v3: Array.isArray(j.setores) && Array.isArray(j.areas) };
+  if (d.v3) {
+    j.areas.forEach(a => { d.area[a.id] = a; d.areas.push(a.id); });
+    j.setores.forEach(s => { d.setor[s.id] = { nome: s.nome, a: s.a }; d.setores.push(s.id); });
+    d.defeitos = j.defeitos || {};
+  } else {
+    d.area.pintura = { id: 'pintura', nome: 'Pintura' }; d.areas = ['pintura'];
+    PINTURA_V2.setores.forEach(([id, nome]) => { d.setor[id] = { nome, a: 'pintura' }; d.setores.push(id); });
+    d.defeitos = { pintura: PINTURA_V2.defeitos };
+  }
+  // descrição por código (os códigos Q são os mesmos na fábrica toda)
+  d.desc = {};
+  Object.values(d.defeitos).forEach(o => { for (const k in o) if (!d.desc[k]) d.desc[k] = o[k]; });
+  // totais por mês: do servidor (12 meses) ou, no servidor antigo, montados a partir dos dias
+  if (Array.isArray(j.meses)) d.meses = j.meses;
+  else {
+    const m = {};
+    d.dias.forEach(g => {
+      const k = g.d.slice(0, 7) + '|' + g.s;
+      const x = m[k] || (m[k] = { m: g.d.slice(0, 7), s: g.s, n: 0, p: 0, r: 0, rc: 0, pi: 0, q: {} });
+      x.n += +g.n || 0; x.p += +g.p || 0; x.r += +g.r || 0; x.rc += +g.rc || 0; if (g.pi) x.pi = 1;
+      for (const c in (g.q || {})) x.q[c] = (x.q[c] || 0) + (+g.q[c] || 0);
+    });
+    d.meses = Object.values(m);
+  }
+  d.primeiroDia = d.dias.reduce((a, g) => (!a || g.d < a ? g.d : a), '');
+  return d;
+}
+
+async function carregar() {
+  if (carregando) return;
+  carregando = true; $('hora').textContent = 'Atualizando…';
+  try {
+    const r = await fetch(BO_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                                    body: JSON.stringify({ acao: 'painel' }), redirect: 'follow' });
+    const j = await r.json();
+    if (j && j.ok && Array.isArray(j.dias)) { D = normaliza(j); estado = 'ok'; hora = new Date(); }
+    else if (!D) estado = j && j.erro === 'acao_invalida' ? 'sem-painel' : 'erro';
+  } catch (e) { if (!D) estado = 'erro'; }
+  carregando = false;
+  render();
+}
+
+const passa = s => { const st = D.setor[s]; return !!st && (!F.area || st.a === F.area) && (!F.posto || s === F.posto); };
+function soma(lista) {
+  const t = { n: 0, p: 0, r: 0, rc: 0, pi: false, q: {} };
+  lista.forEach(g => {
+    t.n += +g.n || 0; t.p += +g.p || 0; t.r += +g.r || 0; t.rc += +g.rc || 0; if (g.pi) t.pi = true;
+    for (const c in (g.q || {})) t.q[c] = (t.q[c] || 0) + (+g.q[c] || 0);
+  });
+  t.ref = t.p > 0 ? t.rc / t.p : null;
+  return t;
+}
+const diasEntre = (ini, fim) => D.dias.filter(g => g.d >= ini && g.d <= fim && passa(g.s));
+const doMes = m => D.meses.filter(g => g.m === m && passa(g.s));
+const topCod = q => Object.entries(q).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+
+// o que os filtros AUTO significam: mês e semana de hoje, ou a última semana do mês escolhido
+function resolve() {
+  const hoje = iso(new Date()), mesHoje = hoje.slice(0, 7);
+  const ano = F.ano === 'auto' ? +hoje.slice(0, 4) : +F.ano;
+  let mes;
+  if (F.mes !== 'auto') mes = ano + '-' + F.mes;
+  else if (ano === +hoje.slice(0, 4)) mes = mesHoje;
+  else { const ms = D.meses.map(g => g.m).filter(m => m.startsWith(ano + '-')).sort(); mes = ms.length ? ms[ms.length - 1] : ano + '-12'; }
+  if (mes > mesHoje) mes = mesHoje;
+  let sem;
+  if (F.sem !== 'auto') sem = semanaDe(F.sem);
+  else sem = semanaDe(mes === mesHoje ? hoje : addDias(mesMais(mes, 1) + '-01', -1));
+  return { hoje, mes, sem };
+}
+
+// ---------- filtros ----------
+function opcoes(el, lista, val) {
+  el.innerHTML = lista.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(val) ? ' selected' : ''}>${esc(t)}</option>`).join('');
+}
+function renderFiltros(R) {
+  const hoje = R.hoje, anoHoje = +hoje.slice(0, 4);
+  const anos = [...new Set(D.meses.map(g => +g.m.slice(0, 4)).concat([anoHoje]))].sort((a, b) => b - a);
+  opcoes($('fAno'), [['auto', 'AUTO']].concat(anos.map(a => [a, a])), F.ano);
+  const ano = +R.mes.slice(0, 4);
+  const mesesAno = MESES_L.map((t, i) => [String(i + 1).padStart(2, '0'), t]).filter(([v]) => ano + '-' + v <= hoje.slice(0, 7));
+  opcoes($('fMes'), [['auto', 'AUTO']].concat(mesesAno), F.mes);
+  // semanas que tocam o mês escolhido
+  const sems = [];
+  for (let d = R.mes + '-01'; d.slice(0, 7) === R.mes && d <= hoje; d = addDias(d, 1)) {
+    const s = semanaDe(d); if (!sems.some(x => x.k === s.k)) sems.push(s);
+  }
+  opcoes($('fSem'), [['auto', 'AUTO']].concat(sems.reverse().map(s => [s.k, `${semLbl(s)} · ${s.ini.slice(8)}/${s.ini.slice(5, 7)} a ${s.fim.slice(8)}/${s.fim.slice(5, 7)}`])), F.sem);
+  opcoes($('fArea'), [['', 'TODAS']].concat(D.areas.map(a => [a, nomeArea(a).toUpperCase()])), F.area);
+  const postos = D.setores.filter(s => !F.area || D.setor[s].a === F.area);
+  if (F.posto && !postos.includes(F.posto)) F.posto = '';
+  opcoes($('fPosto'), [['', 'TODOS']].concat(postos.map(s => [s, nomePosto(s)])), F.posto);
+  $('semLbl').textContent = `${semLbl(R.sem)} · ${mesLbl(R.mes)}`;
+}
+
+// ---------- gráficos (SVG simples, uma cor; dica ao passar o mouse ou o dedo) ----------
+const W = 380;
+function eixo(v) {   // passo "redondo" (1, 2, 2,5 ou 5 × 10^n) e topo múltiplo dele, com até 5 linhas
+  if (v <= 0) return { topo: 4, passo: 1 };
+  const bruto = v / 4, p = Math.pow(10, Math.floor(Math.log10(bruto))), n = bruto / p;
+  const passo = (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
+  return { topo: Math.ceil(v / passo) * passo, passo };
+}
+function topoArred(x, y, w, h, r) { r = Math.min(r, w / 2, h); return `M${x},${y + h} V${y + r} Q${x},${y} ${x + r},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${y + h} Z`; }
+function barrasV(itens, { cor = 'var(--azul)', H = 210 } = {}) {
+  if (!itens.length || itens.every(i => !i.v)) return '<div class="vazio">Sem lançamentos.</div>';
+  const m = { l: 6, r: 6, t: 18, b: 34 }, iw = W - m.l - m.r, ih = H - m.t - m.b, max = Math.max(...itens.map(i => i.v)) || 1;
+  const bw = iw / itens.length, larg = Math.min(56, bw * .6);
+  let s = `<svg viewBox="0 0 ${W} ${H}">`;
+  itens.forEach((it, i) => {
+    const cx = m.l + bw * i + bw / 2, h = it.v / max * ih, y = m.t + ih - h;
+    if (it.v > 0) s += `<path d="${topoArred(cx - larg / 2, y, larg, Math.max(h, 1.5), 4)}" fill="${it.cor || cor}"/>`;
+    s += `<text class="val" x="${cx}" y="${y - 5}" text-anchor="middle">${nf(it.v)}</text>`;
+    s += `<text class="eixo" x="${cx}" y="${H - m.b + 16}" text-anchor="middle">${esc(it.rot)}</text>`;
+    if (it.rot2) s += `<text class="eixo" x="${cx}" y="${H - m.b + 29}" text-anchor="middle">${esc(it.rot2)}</text>`;
+    s += `<rect x="${m.l + bw * i}" y="${m.t - 10}" width="${bw}" height="${ih + 10}" fill="transparent" data-tip="${esc(it.tip)}"/>`;
+  });
+  return s + `<line x1="${m.l}" x2="${W - m.r}" y1="${m.t + ih}" y2="${m.t + ih}" stroke="#D1D5DB"/></svg>`;
+}
+function linha(itens, { H = 210 } = {}) {
+  if (!itens.some(i => i.v !== null)) return '<div class="vazio">Sem lançamentos.</div>';
+  const m = { l: 34, r: 12, t: 20, b: 24 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const { topo, passo } = eixo(Math.max(...itens.map(i => i.v || 0)));
+  const x = i => m.l + (itens.length === 1 ? iw / 2 : iw * i / (itens.length - 1)), y = v => m.t + ih - v / topo * ih;
+  let s = `<svg viewBox="0 0 ${W} ${H}">`;
+  for (let v = 0; v <= topo + 1e-9; v += passo) { s += `<line class="gl" x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/><text class="eixo" x="${m.l - 5}" y="${y(v) + 4}" text-anchor="end">${nf(v)}</text>`; }
+  const pts = itens.map((it, i) => it.v === null ? null : [x(i), y(it.v)]);
+  let d = '', on = false;
+  pts.forEach(p => { if (!p) { on = false; return; } d += (on ? ' L' : ' M') + p[0].toFixed(1) + ',' + p[1].toFixed(1); on = true; });
+  s += `<path d="${d}" fill="none" stroke="var(--azul)" stroke-width="2" stroke-linejoin="round"/>`;
+  const vals = itens.map(i => i.v ?? -1), iMax = vals.indexOf(Math.max(...vals)), iUlt = vals.length - 1 - [...vals].reverse().findIndex(v => v >= 0);
+  const bw = iw / Math.max(1, itens.length - 1);
+  itens.forEach((it, i) => {
+    if (it.v !== null) {
+      s += `<circle cx="${x(i)}" cy="${y(it.v)}" r="4" fill="var(--azul)" stroke="#fff" stroke-width="2"/>`;
+      if (i === iMax || i === iUlt) s += `<text class="val" x="${x(i)}" y="${y(it.v) - 9}" text-anchor="middle">${nf(it.v)}</text>`;
+    }
+    if (itens.length <= 7 || i % 2 === (itens.length - 1) % 2) s += `<text class="eixo" x="${x(i)}" y="${H - 6}" text-anchor="middle">${esc(it.rot)}</text>`;
+    s += `<rect x="${x(i) - bw / 2}" y="${m.t - 12}" width="${bw}" height="${ih + 12}" fill="transparent" data-tip="${esc(it.tip)}"/>`;
+  });
+  return s + '</svg>';
+}
+function barrasH(itens) {
+  if (!itens.length) return '<div class="vazio">Sem lançamentos no mês.</div>';
+  const rowH = 22, m = { l: 92, r: 40, t: 4, b: 4 }, H = m.t + m.b + rowH * itens.length, iw = W - m.l - m.r, max = itens[0].v || 1;
+  let s = `<svg viewBox="0 0 ${W} ${H}">`;
+  itens.forEach((it, i) => {
+    const y = m.t + rowH * i, w = Math.max(2, it.v / max * iw), h = rowH - 8;
+    s += `<text class="eixo" x="${m.l - 6}" y="${y + rowH / 2 + 4}" text-anchor="end">${esc(it.rot)}</text>`;
+    s += `<path d="M${m.l},${y + 4} H${m.l + w - 4} Q${m.l + w},${y + 4} ${m.l + w},${y + 8} V${y + 4 + h - 4} Q${m.l + w},${y + 4 + h} ${m.l + w - 4},${y + 4 + h} H${m.l} Z" fill="var(--azul)"/>`;
+    s += `<text class="val" x="${m.l + w + 5}" y="${y + rowH / 2 + 4}">${nf(it.v)}</text>`;
+    s += `<rect x="0" y="${y}" width="${W}" height="${rowH}" fill="transparent" data-tip="${esc(it.tip)}"/>`;
+  });
+  return s + '</svg>';
+}
+function agrupado(cods, meses, val, H = 260) {
+  if (!cods.length) return '<div class="vazio">Sem defeitos lançados no mês.</div>';
+  const cores = ['var(--m1)', 'var(--m2)', 'var(--m3)', 'var(--m4)'];
+  const m = { l: 34, r: 6, t: 18, b: 22 }, iw = W * 1.8 - m.l - m.r, ih = H - m.t - m.b, WW = W * 1.8;
+  const { topo, passo } = eixo(Math.max(1, ...cods.flatMap(c => meses.map(ms => val(c, ms)))));
+  const y = v => m.t + ih - v / topo * ih, gw = iw / cods.length, bw = Math.min(16, (gw - 8) / meses.length);
+  let s = `<div class="legenda">${meses.map((ms, i) => `<span><i style="background:${cores[i]}"></i>${mesLbl(ms)}</span>`).join('')}</div><svg viewBox="0 0 ${WW} ${H}">`;
+  for (let v = 0; v <= topo + 1e-9; v += passo) { s += `<line class="gl" x1="${m.l}" x2="${WW - m.r}" y1="${y(v)}" y2="${y(v)}"/><text class="eixo" x="${m.l - 5}" y="${y(v) + 4}" text-anchor="end">${nf(v)}</text>`; }
+  cods.forEach((c, i) => {
+    const x0 = m.l + gw * i + (gw - bw * meses.length - 2 * (meses.length - 1)) / 2;
+    meses.forEach((ms, j) => {
+      const v = val(c, ms), x = x0 + j * (bw + 2), h = v / topo * ih;
+      if (v > 0) s += `<path d="${topoArred(x, y(v), bw, Math.max(h, 1.5), 3)}" fill="${cores[j]}"/>`;
+      if (j === meses.length - 1 && v > 0) s += `<text class="val" x="${x + bw / 2}" y="${y(v) - 4}" text-anchor="middle">${nf(v)}</text>`;
+    });
+    s += `<text class="eixo" x="${m.l + gw * i + gw / 2}" y="${H - 5}" text-anchor="middle">${esc(c)}</text>`;
+    const tip = `<b>${c}</b> ${esc(D.desc[c] || '')}<br>` + meses.map(ms => `${mesLbl(ms)}: ${nf(val(c, ms))}`).join(' · ');
+    s += `<rect x="${m.l + gw * i}" y="${m.t - 10}" width="${gw}" height="${ih + 10}" fill="transparent" data-tip="${esc(tip)}"/>`;
+  });
+  return s + `<line x1="${m.l}" x2="${WW - m.r}" y1="${m.t + ih}" y2="${m.t + ih}" stroke="#D1D5DB"/></svg>`;
+}
+
+// ---------- painel ----------
+const SITUACAO = [['Lançou hoje', 'ok'], ['Lançando', 'ok'], ['Parado 4+ dias', 'at'], ['Parado 7+ dias', 'ru']];
+function render() {
+  if (estado === 'carregando') return;
+  if (estado !== 'ok') {
+    $('avisos').innerHTML = `<div class="aviso erro">${estado === 'sem-painel' ? 'O servidor do Buy Off ainda não tem a ação "painel".' : 'Sem conexão com o Buy Off agora. Tente de novo em instantes.'}</div>`;
+    $('hora').textContent = ''; return;
+  }
+  const R = resolve();
+  renderFiltros(R);
+  $('hora').textContent = 'atualizado às ' + hora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const av = [];
+  if (!D.v3) av.push('Por enquanto só aparece a Pintura, e a tendência cobre só os últimos 90 dias: a Usinagem e os 12 meses entram quando o Apps Script do Buy Off for atualizado (painel v3).');
+  if (R.sem.fim < D.primeiroDia) av.push('A semana escolhida é anterior aos últimos 90 dias: os números da semana não estão disponíveis. Os do mês continuam valendo.');
+  $('avisos').innerHTML = av.map(a => `<div class="aviso">${esc(a)}</div>`).join('');
+
+  // semana
+  const semAnt = semanaDe(addDias(R.sem.ini, -7));
+  // semana em andamento: compara com a semana anterior até o mesmo dia (seg a hoje x seg a "hoje - 7")
+  const parcial = R.hoje >= R.sem.ini && R.hoje < R.sem.fim;
+  const tSem = soma(diasEntre(R.sem.ini, R.sem.fim)), tAnt = soma(diasEntre(semAnt.ini, parcial ? addDias(R.hoje, -7) : semAnt.fim));
+  const topSem = topCod(tSem.q)[0];
+  const varia = tAnt.r > 0 ? (tSem.r - tAnt.r) / tAnt.r : null;
+  // mês
+  const tMes = soma(doMes(R.mes)), tMesAnt = soma(doMes(mesMais(R.mes, -1)));
+  $('kpis').innerHTML = `
+    <div class="kpi"><span>Erros apontados na semana</span><b>${nf(tSem.r)}</b><small>${semLbl(R.sem)} · ${R.sem.ano}${parcial ? ' · em andamento' : ''} · peças ruins</small></div>
+    <div class="kpi"><span>Variação vs semana anterior</span><b class="${varia === null ? '' : varia > 0 ? 'sobe' : 'desce'}">${varia === null ? '—' : (varia > 0 ? '▲ ' : varia < 0 ? '▼ ' : '') + pct(Math.abs(varia))}</b><small>Semana anterior${parcial ? ' (seg a ' + ['dom','seg','ter','qua','qui','sex','sáb'][dt(R.hoje).getDay()] + ')' : ''}: ${nf(tAnt.r)} peças</small></div>
+    <div class="kpi"><span>Maior ocorrência da semana</span><b>${topSem ? esc(topSem[0]) : '—'}</b><small>${topSem ? nf(topSem[1]) + ' peças na semana' : 'nenhum código lançado'}</small></div>
+    <div class="kpi desc"><span>Descrição da maior ocorrência</span><b>${topSem ? esc(D.desc[topSem[0]] || '') : '—'}</b><small>&nbsp;</small></div>
+    <div class="kpi"><span>Total no mês</span><b>${nf(tMes.r)}</b><small>${mesLbl(R.mes)} · refugo ${tMes.ref === null ? '—' : pct(tMes.ref)} · mês anterior: ${nf(tMesAnt.r)}</small></div>`;
+
+  // últimas 4 semanas
+  const sems = [3, 2, 1, 0].map(k => semanaDe(addDias(R.sem.ini, -7 * k)));
+  $('gSem').innerHTML = barrasV(sems.map(s => {
+    const t = soma(diasEntre(s.ini, s.fim));
+    return { v: t.r, rot: semLbl(s), tip: `<b>${semLbl(s)}</b> · ${s.ini.slice(8)}/${s.ini.slice(5, 7)} a ${s.fim.slice(8)}/${s.fim.slice(5, 7)}<br>${nf(t.r)} peças ruins · ${t.pi ? '≈ ' : ''}${nf(t.p)} peças · refugo ${t.ref === null ? '—' : pct(t.ref)}` };
+  }));
+  // tendência 12 meses
+  const ms12 = []; for (let k = 11; k >= 0; k--) ms12.push(mesMais(R.mes, -k));
+  const temMes = new Set(D.meses.map(g => g.m));
+  $('gMes').innerHTML = linha(ms12.map(m => {
+    const t = soma(doMes(m));
+    return { v: temMes.has(m) ? t.r : null, rot: mesLbl(m).slice(0, 3), tip: `<b>${mesLbl(m)}</b><br>${temMes.has(m) ? `${nf(t.r)} peças ruins · refugo ${t.ref === null ? '—' : pct(t.ref)}` : 'sem lançamentos'}` };
+  }));
+  // por área (ou por posto, quando uma área está escolhida)
+  const grupos = F.area ? D.setores.filter(s => D.setor[s].a === F.area && (!F.posto || s === F.posto)).map(s => [s, [s]])
+                        : D.areas.map(a => [a, D.setores.filter(s => D.setor[s].a === a)]);
+  $('tArea').textContent = F.area ? 'Ocorrências por posto na semana' : 'Ocorrências por área na semana';
+  const linhasSem = D.dias.filter(g => g.d >= R.sem.ini && g.d <= R.sem.fim);
+  const itArea = grupos.map(([id, sets]) => {
+    const t = soma(linhasSem.filter(g => sets.includes(g.s) && passa(g.s)));
+    const nome = F.area ? nomePosto(id) : nomeArea(id).toUpperCase();
+    return { v: t.r, rot: nome.length > 12 ? nome.slice(0, 11) + '…' : nome, tip: `<b>${esc(nome)}</b><br>${nf(t.r)} peças ruins · refugo ${t.ref === null ? '—' : pct(t.ref)}` };
+  });
+  $('gArea').innerHTML = barrasV(F.area ? itArea.sort((a, b) => b.v - a.v).slice(0, 8) : itArea);
+
+  // top 10 do mês
+  const top = topCod(tMes.q), totQ = top.reduce((s, e) => s + e[1], 0), top10 = top.slice(0, 10);
+  $('tTop').textContent = 'Top 10 ocorrências do mês · ' + mesLbl(R.mes);
+  $('tabTop').innerHTML = top10.length ? `<table class="tab"><thead><tr><th>#</th><th>Código</th><th>Erro</th><th class="n">Qtd</th><th class="n">% mês</th></tr></thead><tbody>${
+    top10.map(([c, q], i) => `<tr><td>${i + 1}</td><td class="cod">${esc(c)}</td><td class="err">${esc(D.desc[c] || '')}</td><td class="n"><b>${nf(q)}</b></td><td class="n">${pct(q / totQ)}</td></tr>`).join('')
+    }</tbody></table><div class="total">Total do mês ${mesLbl(R.mes)}: ${nf(totQ)} peças com código de defeito</div>` : '<div class="vazio">Nenhum defeito lançado no mês.</div>';
+  $('gTop').innerHTML = barrasH(top10.map(([c, q]) => ({ v: q, rot: c, tip: `<b>${esc(c)}</b> ${esc(D.desc[c] || '')}<br>${nf(q)} peças · ${pct(q / totQ)} do mês` })));
+  const porPosto = D.setores.filter(passa).map(s => ({ s, t: soma(D.meses.filter(g => g.m === R.mes && g.s === s)) })).filter(x => x.t.r > 0).sort((a, b) => b.t.r - a.t.r).slice(0, 10);
+  $('gPosto').innerHTML = barrasH(porPosto.map(({ s, t }) => {
+    const nome = nomePosto(s);
+    return { v: t.r, rot: nome.length > 13 ? nome.slice(0, 12) + '…' : nome, tip: `<b>${esc(nome)}</b> · ${esc(nomeArea(D.setor[s].a))}<br>${nf(t.r)} peças ruins · refugo ${t.ref === null ? '—' : pct(t.ref)}` };
+  }));
+
+  // evolução do top 10 nos últimos 4 meses
+  const ms4 = [3, 2, 1, 0].map(k => mesMais(R.mes, -k)), qMes = {};
+  ms4.forEach(m => { qMes[m] = soma(doMes(m)).q; });
+  $('gEvo').innerHTML = agrupado(top10.map(e => e[0]), ms4, (c, m) => qMes[m][c] || 0);
+
+  renderColab();
+}
+
+function renderColab() {
+  // uma linha por pessoa e posto (turnos juntos); quem lançou nos últimos 90 dias
+  const mapa = new Map();
+  D.ops.forEach(o => {
+    if (!o.o || !(+o.n90 || 0) || !passa(o.s)) return;
+    const k = o.s + '|' + chaveNome(o.o);
+    const p = mapa.get(k) || { nome: bonitoNome(o.o), s: o.s, turnos: new Set(), n30: 0, r: 9 };
+    p.n30 += +o.n30 || 0; if (o.t) p.turnos.add(o.t);
+    if (typeof o.r === 'number') p.r = Math.min(p.r, o.r);
+    mapa.set(k, p);
+  });
+  const lista = [...mapa.values()].sort((a, b) => a.r - b.r || nomePosto(a.s).localeCompare(nomePosto(b.s), 'pt-BR') || a.nome.localeCompare(b.nome, 'pt-BR'));
+  if (!D.ops.length) { $('colab').innerHTML = '<div class="vazio">A lista aparece quando o Apps Script do Buy Off for atualizado.</div>'; return; }
+  if (!lista.length) { $('colab').innerHTML = '<div class="vazio">Ninguém lançou nos últimos 90 dias com esses filtros.</div>'; return; }
+  $('colab').innerHTML = lista.map(p => {
+    const sit = SITUACAO[p.r];
+    return `<div class="cl"><span title="${esc(p.nome)} · ${p.n30} lançamentos em 30 dias"><b>${esc(p.nome)}</b> <em>· ${esc(nomePosto(p.s))} · ${esc([...p.turnos].sort().join('/'))}</em></span>${sit ? `<span class="sit ${sit[1]}">${sit[0]}</span>` : ''}</div>`;
+  }).join('');
+}
+
+// ---------- eventos ----------
+const muda = (k, reset = []) => e => { F[k] = e.target.value; reset.forEach(r => { F[r] = r === 'area' || r === 'posto' ? '' : 'auto'; }); render(); };
+$('fAno').addEventListener('change', muda('ano', ['mes', 'sem']));
+$('fMes').addEventListener('change', muda('mes', ['sem']));
+$('fSem').addEventListener('change', muda('sem'));
+$('fArea').addEventListener('change', muda('area', ['posto']));
+$('fPosto').addEventListener('change', muda('posto'));
+$('atualizar').addEventListener('click', carregar);
+// dica: qualquer marca com data-tip
+const dicaEl = $('dica');
+function dica(e) {
+  const t = e.target.closest && e.target.closest('[data-tip]');
+  if (!t) { dicaEl.style.display = 'none'; return; }
+  dicaEl.innerHTML = t.dataset.tip; dicaEl.style.display = 'block';
+  const r = t.getBoundingClientRect(), w = dicaEl.offsetWidth;
+  dicaEl.style.left = Math.min(Math.max(r.left + r.width / 2, w / 2 + 6), innerWidth - w / 2 - 6) + 'px';
+  dicaEl.style.top = Math.max(r.top, dicaEl.offsetHeight + 16) + 'px';
+}
+document.addEventListener('pointermove', dica);
+document.addEventListener('pointerdown', dica);
+addEventListener('scroll', () => { dicaEl.style.display = 'none'; }, { passive: true });
+setInterval(() => { if (!document.hidden) carregar(); }, ATUALIZA_MIN * 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && hora && Date.now() - hora > ATUALIZA_MIN * 60000) carregar(); });
+carregar();
+</script>
+</body>
+</html>
